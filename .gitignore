@@ -1,0 +1,11 @@
+# 시안, 백업, 참고 그림과 원본 그림은 올리지 않는다
+design/
+art/raw/
+art/unused/
+art/index.html
+art/*.py
+art/*.sh
+art/__pycache__/
+docs/06-그림-목록.md
+.claude/
+node_modules/
