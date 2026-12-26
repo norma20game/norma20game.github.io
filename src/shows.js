@@ -112,8 +112,8 @@ const MIDDLE = [
     ] },
   { id: 'x_seat', route: 'band', title: '멤버 소개', text: '한 사람씩 이름을 부르고 짧게 독주를 한다. {m:이} 이쪽을 본다. 눈빛이 이상하다. 연습 때 한 적 없는 것을 할 생각이다.',
     choices: [
-      { label: '하게 둔다', odds: { stat: 'charm', base: 30 }, win: { text: '{m:이} 악기를 내려놓고 노래를 했다. 의외로 잘했다. 다음 공연부터 아무도 말릴 수 없게 됐다.', fx: { crowd: 17, rel: 12 } }, lose: { text: '{m:이} 독주를 사 분 동안 했다. 세 번째 끝날 듯한 순간이 가장 길었다.', fx: { crowd: -4, rel: 6 } } },
-      { label: '끼어들어 같이 친다', text: '계획은 틀어졌고 둘 다 웃었다. 객석은 이것도 연습한 줄 알았다.', fx: { crowd: 11, relAll: 5 } },
+      { label: '하게 둔다', odds: { stat: 'charm', base: 30 }, win: { text: '{m:이} 앞으로 나와 혼자 한 곡을 불렀다. 연습 때보다 잘했다. 다음 공연부터 아무도 말릴 수 없게 됐다.', fx: { crowd: 17, rel: 12 } }, lose: { text: '{m:이} 독주를 사 분 동안 했다. 세 번째 끝날 듯한 순간이 가장 길었다.', fx: { crowd: -4, rel: 6 } } },
+      { label: '끼어들어 같이 한다', text: '계획은 틀어졌고 둘 다 웃었다. 객석은 이것도 연습한 줄 알았다.', fx: { crowd: 11, relAll: 5 } },
     ] },
   { id: 'x_alone', route: 'solo', title: '의자 하나, 기타 하나', text: '연주자들이 모두 내려갔다. 넓은 무대에 의자 하나와 나만 남았다. 마이크를 끄면 어떻게 될지 문득 궁금하다.',
     choices: [

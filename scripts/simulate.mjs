@@ -1,26 +1,40 @@
 // 자동으로 많은 판을 돌려 오류, 치환 누락, 결말 비율을 확인한다.  사용: npm test  (또는 node scripts/simulate.mjs 2000)
-// 길(밴드/솔로) x 방식(생각하고/아무렇게나) 네 묶음을 동시에 돌린다.
+// 길(밴드/솔로) x 방식(생각하고/아무렇게나) 네 묶음을, 묶음마다 다시 여러 조각으로 나눠 동시에 돌린다.
+import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { voice, newPerson, takeRoad, autoStep, currentEvent, childScene, otherRoad, ENDINGS } from '../src/engine.js';
+import { voice, dayStop, dayHint, newPerson, takeRoad, autoStep, currentEvent, childScene, otherRoad, ENDINGS } from '../src/engine.js';
 import { EVENTS, TURNING, CHILDHOOD, SIGNALS } from '../src/events.js';
+import * as teen from '../src/sparks.js';
+import * as days from '../src/days.js';
+import { GROWN, LETTERS } from '../src/grown.js';
 import { SHOW_SCENES } from '../src/shows.js';
 
+const SPARKS = [...teen.SPARKS, ...LETTERS], STORIES = [...days.STORIES, ...GROWN];
 const STATS = ['play', 'write', 'stage', 'charm', 'mental', 'body'];
 
-function runGroup({ route, smart, n }) {
+function runGroup({ route, smart, n, from = 0 }) {
   const used = new Set(), roads = new Set(), errors = [], ends = {}, fans26 = [], peaks = [], sums = [], clicks = [], retire = {}, hows = {}, track = {}, subs = [], tube = {}, names = {};
   let switched = 0, major = 0;
   const fail = (msg) => errors.push(msg);
   const check = (s, seed) => {
-    for (const k of [...STATS, 'core', 'fans', 'subs', 'views', 'money']) if (s[k] !== undefined && !Number.isFinite(s[k])) fail(`${seed}: ${k}=${s[k]}`);
+    for (const k of [...STATS, 'core', 'fans', 'subs', 'fol', 'found', 'views', 'money']) if (s[k] !== undefined && !Number.isFinite(s[k])) fail(`${seed}: ${k}=${s[k]}`);
+    if (!s.uploads.length && s.subs > 0 && s.weapon !== 'cover') fail(`${seed}: 영상 없이 구독자 ${s.subs}`);
     const texts = [];
     if (s.phase === 'child') { const e = childScene(s); used.add(e.id); texts.push(e.title, e.text); }
-    if (s.phase === 'event') { const e = currentEvent(s); used.add(e.id); texts.push(e.title, e.text, ...e.choices.map((c) => c.label)); }
+    if (s.phase === 'event') { const e = currentEvent(s); used.add(e.id); if (e.plays && s.part === '보컬') fail(`${seed}: 보컬에게 ${e.id}`); texts.push(e.title, e.text, ...e.choices.map((c) => c.label)); }
+    if (s.phase === 'event') { // 앞의 일이 없으면 다음 일도 없어야 한다
+      const f = s.flags, need = { a_date: 'met', a_apart: 'dating', l_partner: 'dating', a_propose: 'dating', a_wedding: 'engaged', l_child: 'married', a_word: 'child', l_kid2: 'child', a_years: 'married' }[s.queue[0].id];
+      if (need && !f[need]) fail(`${seed}: ${s.queue[0].id}인데 ${need} 없음`);
+      if ((f.child && !f.married) || (f.married && !f.dating)) fail(`${seed}: 가족 순서 이상`);
+      if (s.queue[0].id === 'lb_baby' && s.members.find((m) => m.name === s.target)?.wed == null) fail(`${seed}: 결혼하지 않은 ${s.target}의 아이`);
+    }
+    if (s.phase === 'days' && s.days.note) texts.push(s.days.note.text);
+    if (s.phase === 'days' && s.days.stop) { const t = s.days.stop, e = dayStop(s); if (t.id) used.add(t.kind === 'result' ? `${t.id}:결과` : `${t.id}${t.branch ?? ''}`); const who = s.members.find((m) => m.name === s.target); if (['chorus', 'range', 't_diligent'].includes(t.id) && who?.part === '보컬') fail(`${seed}: 보컬 ${who.name}에게 ${t.id}`); if (t.kind === 'post') texts.push(...e.choices.flatMap((c) => (c.post ? [c.post, c.reply.text, c.reply.who] : []))); if (e.ago) texts.push(e.ago); if (e.chat) texts.push(...e.chat.flatMap((c) => [c.who, c.text]), ...(e.ask || [])); texts.push(e.title, e.text, ...e.choices.flatMap((c) => [c.label, c.text, JSON.stringify(dayHint(s, c)).replace(/[{}]/g, '')])); if (!(s.days.ready >= 0 && s.days.ready <= 100) || !Number.isFinite(s.days.sell)) fail(`${seed}: 달력 ${s.days.ready} ${s.days.sell}`); }
     if (s.phase === 'outcome' || s.phase === 'childout') texts.push(s.outcome.text);
     if (texts.some((t) => /[{}]|undefined|null/.test(t))) fail(`${seed}: 치환 누락 ${texts.join(' | ')}`);
     if (s.route === 'band' && s.phase === 'act' && !s.members.length) fail(`${seed}: 멤버 없는 밴드`);
   };
-  for (let i = 0; i < n; i++) {
+  for (let i = from; i < from + n; i++) {
     const seed = i * 7919 + 13;
     let s = newPerson(seed, '하나');
     while (s.phase !== 'crossroad') { autoStep(s); check(s, seed); }
@@ -32,7 +46,7 @@ function runGroup({ route, smart, n }) {
     let guard = 900, at26 = null, c = 0;
     while (s.phase !== 'over' && guard--) {
       if (s.turn === 20 && at26 === null) at26 = s.fans;
-      const before = s.phase === 'act' && s.turn;
+      const before = ['act', 'days'].includes(s.phase) && s.turn;
       autoStep(s, smart); c++;
       if (before !== false && s.phase === 'report') { const p = s.report.posts; if (p.length !== 3 || p.some((x) => !x.who || !x.text || !Number.isFinite(x.like) || /undefined|null|[{}@]/.test(x.text)) || new Set(p.map((x) => x.text)).size !== 3) fail(`${seed}: 소곤 ${JSON.stringify(p)}`); }
       if (before !== false && s.phase === 'report' && s.report.video) { const v = s.report.video, t = (tube[v.kind + (v.won ? '+' : '')] ||= []); t.push([v.views, v.subs]); if (/undefined|null|[{}]/.test(v.talk.map((x) => x.text ?? x).join() + s.report.lines.join())) fail(`${seed}: 영상 글`);
@@ -62,9 +76,13 @@ else {
   const groups = [true, false].flatMap((smart) => ['band', 'solo'].map((route) => ({ route, smart, n: Math.ceil(N / 4) })));
   const STYLE = (r) => (r.smart === 'video' ? '영상만' : r.smart ? '생각하고' : '아무렇게나');
   groups.push(...['band', 'solo'].map((route) => ({ route, smart: 'video', n: Math.ceil(N / 10) }))); // 영상만 올리는 사람은 따로 더 돌린다
-  const results = await Promise.all(groups.map((g) => new Promise((ok, no) => {
-    new Worker(new URL(import.meta.url), { workerData: g }).once('message', ok).once('error', no);
-  })));
+  const PART = 250, jobs = groups.flatMap((g, at) => Array.from({ length: Math.ceil(g.n / PART) }, (_, i) => ({ ...g, at, from: i * PART, n: Math.min(PART, g.n - i * PART) })));
+  const run = (g) => new Promise((ok, no) => { new Worker(new URL(import.meta.url), { workerData: g }).once('message', ok).once('error', no); });
+  const done = Array(jobs.length); let turn = 0;
+  await Promise.all(Array.from({ length: Math.max(2, availableParallelism() - 2) }, async () => { while (turn < jobs.length) { const i = turn++; done[i] = await run(jobs[i]); } })); // 컴퓨터가 버벅이지 않게 두 자리는 비워 둔다
+  /** 조각의 결과를 하나로 합친다: 수는 더하고, 목록은 잇고, 표는 칸마다 합친다 */
+  const join = (a, b) => (a === undefined ? b : b === undefined ? a : typeof a === 'number' ? a + b : a instanceof Set ? new Set([...a, ...b]) : Array.isArray(a) ? a.concat(b) : Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, join(a[k], b[k])])));
+  const results = groups.map((g, at) => done.filter((_, i) => jobs[i].at === at).map(({ route, smart, ...r }) => r).reduce(join)).map((r, at) => ({ ...r, route: groups[at].route, smart: groups[at].smart }));
   const q = (a, p) => Math.round([...a].sort((x, y) => x - y)[Math.floor(a.length * p)]).toLocaleString('ko-KR');
   for (const r of results) {
     console.log(`\n[${r.route === 'band' ? '밴드' : '솔로'} / ${STYLE(r)}] 26세 팬 ${q(r.fans26, .5)} · 전성기 팬 중앙값 ${q(r.peaks, .5)}, 상위10% ${q(r.peaks, .9)} · 메이저 ${(r.major / r.n * 100).toFixed(0)}% · 길을 바꿈 ${(r.switched / r.n * 100).toFixed(0)}% · 누른 횟수 ${q(r.clicks, .5)}`);
@@ -83,7 +101,7 @@ else {
   }
   const errors = results.flatMap((r) => r.errors), sums = results.flatMap((r) => r.sums);
   const used = new Set(results.flatMap((r) => [...r.used])), roads = new Set(results.flatMap((r) => [...r.roads]));
-  const all = [...CHILDHOOD, ...EVENTS, ...SIGNALS, ...Object.values(TURNING), ...SHOW_SCENES];
+  const all = [...CHILDHOOD, ...EVENTS, ...SIGNALS, ...Object.values(TURNING), ...SHOW_SCENES, ...SPARKS.flatMap((x) => [x, ...(x.choices?.some((c) => c.wait) ? [{ id: `${x.id}:결과` }] : [])]), ...STORIES.flatMap((x) => [x, ...x.choices.flatMap((c, i) => (c.later ? [{ id: `${x.id}${i}` }] : []))])];
   const missing = all.filter((e) => !used.has(e.id)).map((e) => e.id);
   console.log(`\n고1 능력치 합 ${sums.reduce((a, b) => Math.min(a, b))}~${sums.reduce((a, b) => Math.max(a, b))} · 유년기 갈래 ${roads.size}개 · 사건 ${all.length}개 중 ${used.size}개 등장`);
   if (missing.length) errors.push(`안 나온 사건: ${missing}`);

@@ -5,6 +5,7 @@
 
 /* 태어난 집. 이름을 지은 뒤 고른다. 능력치 합은 모두 +12로 같다. */
 import { JPOP } from './jpop.js';
+import { FAMILY } from './family.js';
 import { SHOW_TURNS } from './shows.js';
 
 export const HOMES = [
@@ -276,7 +277,7 @@ export const CHILDHOOD = [
     choices: [
       { label: '콩쿠르에 나간다', text: '입상은 못 했다. 심사평에 한 줄, "소리가 정직함." 그 종이를 아직 갖고 있다.', fx: { play: 5, mental: 2, flag: 'kept' }, log: '콩쿠르에서 "소리가 정직함"이라는 평을 받았다' },
       { label: '친구들의 건반을 맡는다', text: '악보가 없다고 했더니 "느낌대로!"라는 답이 왔다. 느낌이라는 게 있는 줄 처음 알았다.', fx: { stage: 4, charm: 3, flag: 'turned' }, log: '콩쿠르 대신 친구들의 밴드를 골랐다' },
-      { label: '피아노를 그만둔다', text: '선생님은 붙잡지 않았다. "의자 높이 맞추는 법은 안 잊어버릴 거야." 종이 건반은 서랍에 넣었다.', fx: { mental: 4, write: 3, inst: null, flag: 'quitkid' }, log: '피아노를 그만두었다' },
+      { label: '피아노를 그만둔다', text: '선생님은 붙잡지 않았다. "의자 높이 맞추는 법은 안 잊어버릴 거야." 악보는 서랍에 넣었다.', fx: { mental: 4, write: 3, inst: null, flag: 'quitkid' }, log: '피아노를 그만두었다' },
     ] },
   { id: 'k_guitar3', age: 13, big: true, flag: 'oldguitar', title: '네 줄짜리', text: '중학교 음악실. 기타를 메고 갔더니 선배가 난처하게 웃는다. "기타는 벌써 셋이야. 베이스는 어때? 아무도 안 하려고 해서…" 구석에 네 줄짜리 악기가 먼지를 쓰고 서 있다.',
     choices: [
@@ -347,11 +348,11 @@ export const CHILDHOOD = [
       { label: '새 길에서 만난 사람들과 논다', text: '연습보다 수다가 길었다. 그래도 그 수다에서 첫 공연 약속이 나왔다.', fx: { charm: 4, stage: 3 }, log: '새 길에서 평생 갈 친구를 만났다' },
       { label: '뒤처진 만큼 두 배로 한다', text: '따라잡지는 못했다. 따라잡으려던 등이 언젠가부터 안 보였다. 다른 길이었으니까.', fx: { play: 4, body: 3 }, log: '뒤처진 만큼 두 배로 연습했다' },
     ] },
-  { id: 'k_quit', age: 15, flag: 'quitkid', title: '방과 후 네 시', text: '할 일이 없는 오후 네 시. 예전 같으면 거기 있을 시간이다. 창밖을 보다가, 손가락이 책상을 두드리고 있는 걸 알아챘다. 그만둔 건 나인데 손은 아직 모르는 모양이다.',
+  { id: 'k_quit', age: 15, flag: 'quitkid', title: '방과 후 네 시', text: '할 일이 없는 오후 네 시. 예전 같으면 거기 있을 시간이다. 창밖을 보다가, 손가락이 책상을 두드리고 있는 걸 알아챘다. 그만둔 건 나인데 몸은 아직 모르는 모양이다.',
     choices: [
-      { label: '손이 하자는 대로 둔다', text: '아무 악기도 아닌 박자가 한참 이어졌다. 이번에는 아무도 시키지 않았다.', fx: { stage: 3, play: 4 }, log: '그만둔 뒤에도 손이 박자를 기억했다' },
+      { label: '몸이 하자는 대로 둔다', text: '아무 악기도 아닌 박자가 한참 이어졌다. 이번에는 아무도 시키지 않았다.', fx: { stage: 3, play: 4 }, log: '그만둔 뒤에도 몸이 박자를 기억했다' },
       { label: '휴대폰으로 흥얼거림을 녹음한다', text: '파일 이름은 "아무것도 아님 1". 여름이 끝날 무렵에는 "아무것도 아님 31"이 있었다.', fx: { write: 7 }, log: '"아무것도 아님"이라는 녹음을 모으기 시작했다' },
-      { label: '그만둔 곳 앞을 지나가 본다', text: '안에서 다른 아이의 서툰 소리가 들렸다. 부러웠다. 부럽다는 게 반가웠다.', fx: { mental: 4, charm: 3 }, log: '그만둔 곳 앞에서 한참 서 있었다' },
+      { label: '그만둔 곳 앞을 지나가 본다', text: '안에서 다른 아이들 소리가 들렸다. 부러웠다. 부럽다는 게 반가웠다.', fx: { mental: 4, charm: 3 }, log: '그만둔 곳 앞에서 한참 서 있었다' },
     ] },
 ];
 
@@ -359,7 +360,7 @@ export const EVENTS = [
   /* ===== 어린 시절이 돌아오는 사건 ===== */
   { id: 'p_teacher', flag: 'lesson', age: [18, 50], title: '맨 앞줄의 피아노 선생님', text: '객석에 낯익은 얼굴이 있다. 여덟 살의 의자 높이를 맞춰 주던 피아노 선생님이다.',
     choices: [
-      { label: '선생님에게 배운 곡을 한 소절 넣는다', text: '선생님만 웃었다. 끝나고 말했다. "손목은 여전히 엉망이구나."', fx: { play: 6, mental: 9, core: 5 }, log: '피아노 선생님이 공연에 왔다' },
+      { label: '건반 앞에 앉아 선생님에게 배운 곡을 한 소절 친다', text: '선생님만 웃었다. 끝나고 말했다. "손목은 여전히 엉망이구나."', fx: { play: 6, mental: 9, core: 5 }, log: '피아노 선생님이 공연에 왔다' },
       { label: '모른 척하고 끝까지 간다', text: '대기실에 쪽지가 있었다. "의자가 조금 높더라."', fx: { mental: 5, stage: 4 } },
     ] },
   { id: 'p_guitar', flag: 'oldguitar', age: [17, 50], title: '기타 안의 쪽지', text: '할아버지의 기타를 수리하러 맡겼더니, 울림통 안에서 접힌 종이가 나왔다. 끝까지 완성하지 못한 가사였다.',
@@ -367,7 +368,7 @@ export const EVENTS = [
       { label: '남은 절반을 내가 쓴다', text: '모르는 청년과 함께 쓰는 기분이었다. 할아버지도 스무 살이었던 적이 있다.', fx: { write: 5, core: 9, mental: 5, song: 9 }, log: '할아버지가 남긴 가사를 완성했다' },
       { label: '다시 접어 제자리에 넣는다', text: '그 뒤로 기타 소리가 조금 따뜻해졌다고, 나만 그렇게 생각한다.', fx: { mental: 11, core: 6 } },
     ] },
-  { id: 'p_pots', flag: 'pots', age: [17, 50], title: '찌그러진 냄비', text: '본가 부엌에서 그 냄비를 발견했다. 엄마는 아직도 그걸로 라면을 끓인다.',
+  { id: 'p_pots', flag: 'pots', age: [19, 50], title: '찌그러진 냄비', text: '본가 부엌에서 그 냄비를 발견했다. 엄마는 아직도 그걸로 라면을 끓인다.',
     choices: [
       { label: '공연에 가져가 두드린다', odds: { stat: 'stage', base: 25 }, win: { text: '객석이 먼저 웃고, 그다음 뛰었다. 엄마는 냄비를 돌려 달라고 했다.', fx: { fansP: 9, buzz: 9, core: 7 }, log: '어릴 때 치던 냄비로 무대에 섰다' }, lose: { text: '손잡이가 객석으로 날아갔다. 다친 사람은 없다. 자존심만 빼고.', fx: { mental: -4, buzz: 5, stage: 2 } } },
       { label: '그 냄비로 라면을 먹는다', text: '찌그러진 자리마다 국물이 조금씩 고였다. 맛있었다.', fx: { mental: 9, body: 6 } },
@@ -378,7 +379,7 @@ export const EVENTS = [
       { label: '새로 녹음해서 보낸다', text: '예전 버전이 낫다는 평이 많았다. 어린 나에게 졌다.', fx: { write: 5, fans: 80 } },
     ] },
 
-  { id: 'p_kept', after: 'k_kept', age: [19, 50], title: '졸업 문집', text: '이사 짐에서 중학교 졸업 문집이 나왔다. "지금까지 가장 오래 한 것은?" 열다섯의 글씨가 칸을 꽉 채우고 있다. 요즘은 솔직히, 그만두고 싶은 날이 더 많다.',
+  { id: 'p_kept', not: ['soccer'], after: 'k_kept', age: [19, 50], title: '졸업 문집', text: '이사 짐에서 중학교 졸업 문집이 나왔다. "지금까지 가장 오래 한 것은?" 열다섯의 글씨가 칸을 꽉 채우고 있다. 요즘은 솔직히, 그만두고 싶은 날이 더 많다.',
     choices: [
       { label: '그 밑에 지금 나이를 적는다', text: '햇수를 세어 보니 인생의 절반이 넘었다. 이쯤 되면 이유가 필요 없다.', fx: { mental: 12, core: 8 }, log: '졸업 문집에 지금 나이를 덧붙여 적었다' },
       { label: '한동안 거리를 두기로 한다', text: '두 주 동안 아무 소리도 내지 않았다. 셋째 주에 손이 먼저 움직였다.', fx: { body: 10, mental: 6, play: -2 } },
@@ -391,7 +392,7 @@ export const EVENTS = [
   { id: 'p_quit', flag: 'quitkid', age: [17, 50], title: '그만둬 본 사람', text: '공연 뒤, 중학생쯤 되는 아이가 쭈뼛거리며 묻는다. "저… 그만두고 싶을 때는 어떻게 해요?"',
     choices: [
       { label: '"나도 그만둔 적 있어"', text: '아이의 눈이 커졌다. "근데 왜 여기 있어요?" 그 질문의 답을 집에 오는 내내 생각했다.', fx: { core: 9, mental: 7, fans: 32 }, log: '그만두고 싶다는 아이에게 내 이야기를 했다' },
-      { label: '"그만둬도 돼. 어차피 손이 기억해"', text: '반년 뒤 그 아이가 객석에 있었다. 등에 악기를 메고.', fx: { charm: 3, fans: 80, mental: 6 } },
+      { label: '"그만둬도 돼. 어차피 몸이 기억해"', text: '반년 뒤 그 아이가 객석에 있었다. 등에 악기를 메고.', fx: { charm: 3, fans: 80, mental: 6 } },
     ] },
   { id: 'p_capsule', after: 'k_capsule', age: [20, 30], title: '스무 살의 약속', text: '초등학교 동창에게서 연락이 왔다. "타임캡슐, 열기로 한 거 기억나?" 운동장 나무 밑에 삽을 든 어른들이 모여 있다.',
     choices: [
@@ -408,51 +409,51 @@ export const EVENTS = [
       { label: '사 온다', text: '둘 곳이 없어서 식탁을 치웠다. 여덟 음을 피해 쓴 곡이 하나 생겼다.', fx: { money: -20000, core: 7, song: 7 }, log: '열한 살에 떠나보낸 오르간을 다시 데려왔다' },
       { label: '소리만 녹음해 온다', text: '주인은 시계를 보는 척하며 한 시간을 기다려 주었다.', fx: { write: 5, mental: 6 } },
     ] },
-  { id: 'p_junior', after: 'k_junior', age: [19, 45], title: '그때 그 1학년', text: '대기실에 신인이 인사하러 왔다. 낯이 익다. 열다섯 살의 나에게 "얼마나 하면 그렇게 돼요?"라고 묻던 1학년이다.',
+  { id: 'p_junior', not: ['soccer'], after: 'k_junior', age: [19, 45], title: '그때 그 1학년', text: '대기실에 신인이 인사하러 왔다. 낯이 익다. 열다섯 살의 나에게 "얼마나 하면 그렇게 돼요?"라고 묻던 1학년이다.',
     choices: [
       { label: '이번에는 내가 묻는다', text: '"얼마나 했어?" 세어 보던 손가락이 모자랐다. 둘 다 웃었다.', fx: { mental: 9, core: 7 }, log: '나에게 묻던 1학년이 무대에 섰다' },
       { label: '같이 한 곡 하자고 한다', odds: { stat: 'stage', base: 20 }, win: { text: '맞춰 본 적도 없는데 맞았다. 같은 데서 배운 사람끼리는 그렇다.', fx: { fansP: 7, buzz: 7, stage: 3 }, log: '옛 1학년과 한 무대에서 연주했다' }, lose: { text: '서로를 보느라 둘 다 들어갈 때를 놓쳤다. 객석은 그걸 제일 좋아했다.', fx: { mental: -3, stage: 3 } } },
     ] },
 
   /* ===== 밴드 ===== */
-  { id: 'b_late', route: 'band', title: '또 40분', text: '스튜디오 대여는 두 시간. {m:은} 40분 늦게 와서 편의점 푸딩을 내밀었다. "사람 수대로 샀어."',
+  { id: 'b_late', route: 'band', age: [16, 30], title: '또 40분', text: '스튜디오 대여는 두 시간. {m:은} 40분 늦게 와서 편의점 푸딩을 내밀었다. "사람 수대로 샀어."',
     choices: [
       { label: '푸딩은 받고, 화는 낸다', text: '{m:은} 푸딩 뚜껑만 만지작거렸다. 다음 주에는 5분 늦었다.', fx: { rel: -6, core: 5, skill: 2 } },
       { label: '그냥 연습을 시작한다', text: '아무도 말하지 않았다. 말하지 않았다는 걸 모두가 알았다.', fx: { core: -7, play: 2 } },
       { label: '푸딩을 먹으며 이유를 묻는다', text: '동생을 데리러 갔다 온 거였다. 연습 시간을 30분 늦추기로 했다.', fx: { rel: 11, core: 3, play: -1 } },
     ] },
-  { id: 'b_credit', route: 'band', songs: 1, title: '작곡: {me}', text: '\'{song}\'의 크레디트에 내 이름만 적힌 걸 보고 {m:이} 물었다. "그 베이스 라인, 내가 바꾼 거 아니었나?"',
+  { id: 'b_credit', max: 20000, route: 'band', songs: 1, title: '작곡: {me}', text: '\'{song}\'의 크레디트에 내 이름만 적힌 걸 보고 {m:이} 물었다. "그 후렴, 내가 바꾼 거 아니었나?"',
     choices: [
-      { label: '작곡 {act}, 전원 이름으로 바꾼다', text: '저작권료 847엔을 똑같이 나눴다. 이상하게 다들 기분이 좋아 보였다.', fx: { relAll: 10, core: 9, money: -3000 } },
+      { label: '작곡 {act}, 전원 이름으로 바꾼다', text: '저작권료 847엔을 똑같이 나눴다. 이상하게 다들 기분이 좋아 보였다.', fx: { relAll: 10, core: 9, money: -600 } },
       { label: '곡을 쓴 건 나라고 말한다', text: '맞는 말이었다. 맞는 말이라서 더 조용해졌다.', fx: { rel: -14, core: -8, write: 3, money: 12000 } },
     ] },
-  { id: 'b_sing', route: 'band', title: '다른 목소리', text: '장난으로 {m:이} 부른 후렴이 좋았다. 솔직히, 아주 좋았다.',
+  { id: 'b_sing', sing: true, route: 'band', title: '다른 목소리', text: '장난으로 {m:이} 부른 후렴이 좋았다. 솔직히, 아주 좋았다.',
     choices: [
       { label: '한 곡을 통째로 맡긴다', text: '공연 뒤 "그 사람 누구야?"라는 말을 세 번 들었다. 세 번 다 자랑스럽게 대답했다. 거의.', fx: { rel: 13, core: 5, fans: 100, mental: -4 } },
       { label: '못 들은 척한다', text: '{m:은} 그 뒤로 코러스도 작게 불렀다.', fx: { rel: -10, core: -5 } },
       { label: '둘이 나눠 부르자고 한다', odds: { stat: 'stage', base: 15 }, win: { text: '두 목소리가 겹치는 순간 객석의 휴대폰이 내려갔다.', fx: { rel: 9, core: 8, fansP: 8, buzz: 8 } }, lose: { text: '서로 양보하다가 둘 다 들어갈 타이밍을 놓쳤다.', fx: { rel: 3, stage: 2, mental: -4 } } },
     ] },
-  { id: 'b_van', route: 'band', age: [18, 26], title: '고속도로, 새벽 3시', text: '빌린 승합차로 옆 도시 공연에 가는 길. 전원이 자고 {m:과} 나만 깨어 있다. "우리, 언제까지 할 수 있을까?"',
+  { id: 'b_van', route: 'band', crew: 2, age: [18, 26], title: '고속도로, 새벽 3시', text: '빌린 승합차로 옆 도시 공연에 가는 길. 전원이 자고 {m:과} 나만 깨어 있다. "우리, 언제까지 할 수 있을까?"',
     choices: [
       { label: '"돔에 설 때까지"', text: '{m:은} 웃었다. 비웃는 웃음은 아니었다.', fx: { rel: 8, core: 7, mental: 4 } },
       { label: '"모르겠어"', text: '"나도." 이상하게 그 말이 더 든든했다.', fx: { rel: 12, mental: 2 } },
       { label: '자는 척한다', text: '{m:은} 라디오 볼륨을 조금 줄여 주었다.', fx: { rel: -7, mental: -3 } },
     ] },
-  { id: 'b_love', route: 'band', title: '합주실의 공기', text: '{m:이} 다른 밴드 사람과 사귄다. 문제는, 다음 달 같은 날 두 팀 다 공연이라는 것.',
+  { id: 'b_love', mate: 'single', route: 'band', title: '합주실의 공기', text: '{m:이} 다른 밴드 사람과 사귄다. 문제는, 다음 달 같은 날 두 팀 다 공연이라는 것.',
     choices: [
       { label: '합동 공연을 제안한다', odds: { stat: 'charm', base: 25 }, win: { text: '서로의 관객이 섞였다. 헤어지지만 않으면 매년 하기로 했다.', fx: { fansP: 14, rel: 9, buzz: 6 } }, lose: { text: '회의 두 시간, 결론 없음. 공연은 따로 했다.', fx: { core: -5, mental: -3 } } },
       { label: '우리 공연이 먼저라고 못 박는다', text: '{m:은} 왔다. 와서, 한 번도 웃지 않고 완벽하게 연주했다.', fx: { rel: -11, play: 2, fans: 40 } },
     ] },
   { id: 'b_genre', route: 'band', songs: 2, title: '빠르게 대 느리게', text: '새 곡의 템포로 두 시간째 싸우고 있다. {m:은} BPM 180, 나는 120.',
     choices: [
-      { label: '180으로 한다', text: '숨이 찼지만 앞줄이 뛰었다. {m}의 말이 맞았다고는 하지 않았다.', fx: { rel: 10, buzz: 7, stage: 2, core: 2 } },
+      { label: '180으로 한다', text: '숨이 찼지만 앞줄이 뛰었다. {m}의 말이 맞았다고는 하지 않았다.', fx: { rel: 10, buzz: 7, stage: 2, core: 2, flag: 'fast' } },
       { label: '120으로 한다', text: '가사가 들린다는 말을 처음 들었다.', fx: { rel: -7, write: 4, fans: 80 } },
       { label: '150으로 타협한다', text: '아무도 싫어하지 않는, 아무도 좋아하지 않는 곡이 되었다.', fx: { core: 4, fansP: -2 } },
     ] },
   { id: 'b_amp', route: 'band', title: '연기가 나는 앰프', text: '공연 이틀 전, 공용 앰프에서 연기가 났다. 수리비 견적은 6만 엔.',
     choices: [
       { label: '내가 전부 낸다', text: '리더 같다는 말을 들었다. 한 달 동안 점심은 식빵이었다.', fx: { money: -60000, relAll: 8, core: 8, body: -5 } },
-      { label: '사람 수대로 나눈다', text: '단체 대화방이 하루 동안 조용했다. 그래도 다음 날 전부 입금됐다.', fx: { money: -20000, relAll: -3 } },
+      { label: '다 같이 모아서 낸다', text: '내 몫은 2만 엔이었다. 단체 대화방이 하루 동안 조용했다. 그래도 다음 날 전부 입금됐다.', fx: { money: -20000, relAll: -3 } },
       { label: '고장 난 소리를 그냥 쓴다', odds: { stat: 'play', base: 10 }, win: { text: '지지직거리는 그 소리가 우리 소리가 되었다.', fx: { core: 8, buzz: 10, fansP: 7 } }, lose: { text: '두 번째 곡에서 완전히 죽었다. 아카펠라로 끝냈다.', fx: { mental: -8, fansP: -4, stage: 3 } } },
     ] },
   { id: 'b_birthday', route: 'band', title: '잊은 생일', text: '어제가 {m}의 생일이었다. 단체 대화방 마지막 메시지는 어제 아침 "오늘 연습 있어?"',
@@ -460,7 +461,7 @@ export const EVENTS = [
       { label: '지금이라도 집 앞으로 간다', text: '편의점 케이크에 초 하나. {m:은} 문을 반만 열고 울었다.', fx: { rel: 16, core: 5, body: -3 } },
       { label: '메시지로 사과한다', text: '"괜찮아 ㅋㅋ" 라고 왔다. ㅋ이 두 개였다.', fx: { rel: -4 } },
     ] },
-  { id: 'b_better', route: 'band', when: [['fans', '>=', 600]], title: '더 잘하는 사람', text: '유명한 세션 연주자가 우리 곡을 치고 싶다고 했다. {m:과} 같은 파트다.',
+  { id: 'b_better', route: 'band', when: [['fans', '>=', 600]], title: '더 잘하는 사람', text: '여러 가수의 공연과 녹음에 불려 다니는 유명한 사람이 우리 노래를 함께 녹음하고 싶다고 했다. 맡겠다는 자리가 하필 {m}의 자리다.',
     choices: [
       { label: '거절한다', text: '{m}에게는 말하지 않았다. 어떻게 알았는지, 다음 날 음료수가 놓여 있었다.', fx: { rel: 15, core: 8 } },
       { label: '한 곡만 녹음한다', text: '완벽했다. {m:은} "좋네"라고 했고, 그날 밤 네 시간을 더 연습했다.', fx: { rel: -15, skill: 9, fansP: 12, core: -7 } },
@@ -471,7 +472,7 @@ export const EVENTS = [
       { label: '앙케트를 없앤다', text: '아무도 이유를 묻지 않아서 더 부끄러웠다.', fx: { core: -4, rel: -4 } },
       { label: '다음엔 이기겠다고 선언한다', text: '전원이 웃었다. 그날부터 다들 무대에서 조금 더 까불었다.', fx: { stage: 5, charm: 3, core: 6 } },
     ] },
-  { id: 'b_recruit', route: 'band', crewMax: 2, title: '문 앞의 지원자', text: '낯선 사람이 악기를 메고 합주실 앞에 서 있다. "지난 공연 봤어요. 소리가 하나 비던데요."',
+  { id: 'b_recruit', route: 'band', crewMax: 2, title: '문 앞의 지원자', text: '낯선 사람이 큰 가방을 메고 합주실 앞에 서 있다. "지난 공연 봤어요. 소리가 하나 비던데요."',
     choices: [
       { label: '들어오라고 한다', text: '첫 합주에서 비어 있던 자리의 모양을 알았다.', fx: { do: 'recruit', core: 2 } },
       { label: '우리는 이대로 간다', text: '빈 소리도 우리 소리라고 했다. 절반은 허세였다.', fx: { core: 6, relAll: 4 } },
@@ -482,16 +483,16 @@ export const EVENTS = [
       { label: '남은 사람들에게만 연주한다', text: '스물두 명. 끝나고 스물두 명이 전부 박수를 쳤다.', fx: { fans: 72, core: 6, write: 2 } },
     ] },
 
-  /* ===== 채널과 소곤 ===== */
-  { id: 't_night', when: [['subs', '>=', 500]], title: '새벽 두 시의 한마디', text: '졸린 손으로 소곤에 한 줄을 올렸다. "다 그만둘까." 아침에 보니 캡처가 나보다 먼저 일어나 있었다.',
+  /* ===== 채널과 별스타그램 ===== */
+  { id: 't_night', when: [['fol', '>=', 500]], title: '새벽 두 시의 한마디', text: '졸린 손으로 별스타그램에 한 줄을 올렸다. "다 그만둘까." 아침에 보니 캡처가 나보다 먼저 일어나 있었다.',
     choices: [
       { label: '지운다', text: '지우자마자 "왜 지웠어요?"가 쏟아졌다. 지우기 전보다 많은 사람이 읽었다.', fx: { buzz: 14, mental: -7 } },
       { label: '그대로 둔다', text: '사흘 뒤, 모르는 사람이 그 아래에 "저도요"라고 적었다. 그날은 둘 다 그만두지 않았다.', fx: { mental: 7, core: 4, fansP: 3 }, log: '새벽 두 시에 쓴 글을 지우지 않았다' },
       { label: '노래로 만든다', text: '후렴은 그 한 줄 그대로다. 부르다 보니 묻는 말이 아니라 농담처럼 들렸다.', fx: { song: 10, core: 6, body: -4 }, log: '새벽 두 시에 쓴 글로 노래를 만들었다' },
     ] },
-  { id: 't_twin', when: [['subs', '>=', 3000]], title: '나와 똑같은 계정', text: '사진도 소개 글도 나와 같다. {act:이라}고 우기는 가짜 계정이다. 문제는 그쪽이 나보다 답장을 잘한다는 것이다.',
+  { id: 't_twin', when: [['fol', '>=', 2000]], title: '나와 똑같은 계정', text: '사진도 소개 글도 나와 같다. {act:이라}고 우기는 가짜 계정이다. 문제는 그쪽이 나보다 답장을 잘한다는 것이다.',
     choices: [
-      { label: '신고한다', text: '본인인지 증명하라고 했다. 이름표를 들고 찍은 사진이 하필 올해 제일 잘 나왔다.', fx: { subsP: 6, mental: -4 } },
+      { label: '신고한다', text: '본인인지 증명하라고 했다. 이름표를 들고 찍은 사진이 하필 올해 제일 잘 나왔다.', fx: { folP: 6, mental: -4 } },
       { label: '말투를 배운다', text: '"오늘도 와 줘서 고마워요!"를 따라 써 봤다. 이틀 만에 댓글이 달렸다. "오늘은 가짜 같아요."', fx: { charm: 6, fansP: 6, core: -6 }, log: '가짜 계정에게서 말투를 배웠다' },
     ] },
   { id: 't_one', when: [['subs', '>=', 2000]], title: '댓글 하나', text: '좋은 댓글이 사백 개, 나쁜 댓글이 하나. 자려고 누웠는데 하나만 기억난다.',
@@ -526,12 +527,12 @@ export const EVENTS = [
     ] },
 
   /* ===== 솔로 ===== */
-  { id: 's_zero', route: 'solo', age: [16, 19], title: '재생수 11', text: '올린 지 일주일. 재생수 11, 그중 9번은 나다.',
+  { id: 's_zero', route: 'solo', when: [['subs', '<', 300]], age: [16, 19], title: '재생수 11', text: '올린 지 일주일. 재생수 11, 그중 9번은 나다.',
     choices: [
       { label: '나머지 두 명을 위해 또 올린다', text: '한 명이 댓글을 남겼다. "목소리 좋다." 캡처해서 잠금화면으로 했다.', fx: { mental: 8, core: 7, fans: 32 } },
       { label: '썸네일부터 전부 바꾼다', text: '노래는 그대로인데 숫자는 달라졌다. 배운 것도 있고, 씁쓸한 것도 있었다.', fx: { charm: 4, buzz: 8, fans: 80, core: -5 } },
     ] },
-  { id: 's_family', route: 'solo', age: [16, 20], title: '얇은 벽', text: '새벽 녹음 중 옆방에서 벽을 두드렸다. 내일 시험인 동생이다.',
+  { id: 's_family', route: 'solo', age: [16, 18], title: '얇은 벽', text: '새벽 녹음 중 옆방에서 벽을 두드렸다. 내일 시험인 동생이다.',
     choices: [
       { label: '이불을 뒤집어쓰고 부른다', text: '숨 막히는 소리가 녹음됐다. 이상하게 그게 좋았다.', fx: { write: 4, body: -5, core: 5 } },
       { label: '오늘은 접고 동생과 라면을 먹는다', text: '"근데 그 노래 후렴은 좋더라." 첫 번째 평론이었다.', fx: { mental: 9, core: 5, body: 2 } },
@@ -541,7 +542,7 @@ export const EVENTS = [
       { label: '전주를 자르고 춤을 춘다', odds: { stat: 'charm', base: 20 }, win: { text: '하룻밤 사이 숫자가 뒤집혔다. 댓글은 대부분 춤 이야기였다.', fx: { fansP: 22, fans: 240, buzz: 20, core: -10 } }, lose: { text: '아무도 보지 않은 춤이 인터넷에 영원히 남았다.', fx: { mental: -8, core: -8, charm: 2 } } },
       { label: '22초를 지킨다', text: '"전주가 본체"라는 댓글 하나에 좋아요가 40개 달렸다.', fx: { core: 11, fans: 60 } },
     ] },
-  { id: 's_ghost', route: 'solo', songs: 1, title: '얼굴을 보여 주세요', text: '"얼굴 공개하면 팬이 두 배는 될걸요." 틀린 말은 아닌 것 같다.',
+  { id: 's_ghost', route: 'solo', age: [16, 24], when: [['fans', '<', 1500]], not: ['switched', 'face'], songs: 1, title: '얼굴을 보여 주세요', text: '"얼굴 공개하면 팬이 두 배는 될걸요." 틀린 말은 아닌 것 같다.',
     choices: [
       { label: '공개한다', text: '팬은 늘었다. 노래보다 앞머리에 대한 댓글이 많아졌다.', fx: { fansP: 18, fans: 120, core: -8, mental: -5 } },
       { label: '끝까지 숨긴다', text: '정체를 추측하는 글이 생겼다. 나는 어느새 서른둘의 치과의사였다.', fx: { core: 7, buzz: 9 } },
@@ -551,20 +552,20 @@ export const EVENTS = [
       { label: '맡긴다', text: '완성된 곡은 훌륭했다. 두 번째 들었을 때야 내 노래인 걸 알았다.', fx: { song: 16, fansP: 20, core: -16 } },
       { label: '내 편곡을 고집한다', odds: { stat: 'write', base: 10 }, win: { text: '그는 이어폰을 빼고 말했다. "그대로 갑시다."', fx: { core: 13, write: 5, fansP: 14, song: 10 } }, lose: { text: '연락이 끊겼다. 파일 이름은 아직 \'최종_진짜최종\'이다.', fx: { mental: -7, core: 6 } } },
     ] },
-  { id: 's_busk', route: 'solo', title: '비 오는 역 앞', text: '버스킹 중 비가 온다. 우산을 쓴 사람이 딱 한 명 서 있다.',
+  { id: 's_busk', max: 2000, route: 'solo', title: '비 오는 역 앞', text: '버스킹 중 비가 온다. 우산을 쓴 사람이 딱 한 명 서 있다.',
     choices: [
       { label: '끝까지 부른다', text: '그 사람은 마지막 곡이 끝나자 우산을 두고 갔다.', fx: { stage: 5, core: 9, body: -9, fans: 24 }, },
       { label: '접고 말을 건다', text: '라디오 작가였다. 명함은 젖어서 글자가 번졌지만 번호는 읽을 수 있었다.', fx: { charm: 3, buzz: 12, fans: 100 } },
     ] },
   { id: 's_lonely', route: 'solo', title: '대기실, 의자 하나', text: '옆 대기실에서 밴드가 떠들고 있다. 이쪽은 의자가 하나, 나도 하나.',
     choices: [
-      { label: '옆방 문을 두드린다', text: '과자를 얻어먹고 공연 순서까지 바꿔 주었다. 마지막 곡에 전원이 난입했다.', fx: { mental: 11, charm: 3, fans: 120, flag: 'friends' } },
+      { label: '옆방 문을 두드린다', text: '과자를 얻어먹었고, 저쪽이 공연 순서까지 바꿔 주었다. 내 마지막 곡에 전원이 난입했다.', fx: { mental: 11, charm: 3, fans: 120, flag: 'friends' } },
       { label: '혼자 목을 푼다', text: '무대에 오르자 조용해졌다. 조용한 건 나의 특기다.', fx: { stage: 4, core: 5, mental: -6 } },
     ] },
-  { id: 's_fake', route: 'solo', when: [['fans', '>=', 250]], title: '팔로워 1만 명, 만 엔', text: '메시지가 왔다. "실제처럼 보이는 팔로워를 드립니다. 다들 하고 있어요."',
+  { id: 's_fake', route: 'solo', when: [['fans', '>=', 250], ['fans', '<', 5000]], title: '팔로워 1만 명, 만 엔', text: '메시지가 왔다. "실제처럼 보이는 팔로워를 드립니다. 다들 하고 있어요."',
     choices: [
-      { label: '산다', odds: { stat: 'charm', base: 5 }, win: { text: '아무도 눈치채지 못했다. 나만 빼고.', fx: { money: -10000, buzz: 22, fans: 200, core: -13 } }, lose: { text: '들켰다. 캡처된 화면은 지워지지 않는다.', fx: { money: -10000, fansP: -22, core: -14, mental: -12 } } },
-      { label: '차단한다', text: '진짜 63명의 이름을 천천히 읽어 보았다.', fx: { core: 8, mental: 4 } },
+      { label: '산다', odds: { stat: 'charm', base: 5 }, win: { text: '아무도 눈치채지 못했다. 나만 빼고.', fx: { money: -10000, fol: 10000, buzz: 22, fans: 200, core: -13 } }, lose: { text: '들켰다. 캡처된 화면은 지워지지 않는다.', fx: { money: -10000, fansP: -22, core: -14, mental: -12 } } },
+      { label: '차단한다', text: '진짜 팔로워들의 이름을 천천히 읽어 보았다.', fx: { core: 8, mental: 4 } },
     ] },
   { id: 's_cover', route: 'solo', songs: 1, title: '남의 노래', text: '재미로 올린 커버가 내 곡을 전부 합친 것보다 열 배 많이 재생됐다.',
     choices: [
@@ -594,33 +595,33 @@ export const EVENTS = [
       { label: '먼저 인정하고 고친다', text: '고친 버전이 더 좋다는 사람이 많았다. 조금 분했다.', fx: { fansP: -4, core: 6, write: 5 } },
       { label: '우연이라고 해명한다', odds: { stat: 'charm', base: 15 }, win: { text: '원곡 가수가 "영광이네요"라고 남겼다. 하룻밤 만에 분위기가 바뀌었다.', fx: { fansP: 12, buzz: 18 } }, lose: { text: '해명문이 노래보다 많이 읽혔다.', fx: { fansP: -16, mental: -10, buzz: 8 } } },
     ] },
-  { id: 'c_throat', when: [['body', '<', 38]], title: '쉰 목', text: '공연 전날, 목소리가 나오지 않는다. 병원에서는 일주일은 말하지 말라고 한다.',
+  { id: 'c_throat', sing: true, when: [['body', '<', 38]], title: '쉰 목', text: '공연 전날, 목소리가 나오지 않는다. 병원에서는 일주일은 말하지 말라고 한다.',
     choices: [
       { label: '취소하고 사과한다', text: '환불 문의보다 "푹 쉬세요"가 많았다.', fx: { money: -25000, body: 14, mental: 3, fansP: -3 } },
       { label: '약을 먹고 무대에 선다', odds: { stat: 'body', base: 10 }, win: { text: '갈라진 목소리가 그날따라 노래와 맞았다.', fx: { fansP: 9, body: -14, core: 4 } }, lose: { text: '두 번째 곡에서 소리가 끊겼다. 관객이 대신 불러 주었다.', fx: { body: -20, mental: -4, fans: 60, stage: -3 } } },
     ] },
-  { id: 'c_radio', when: [['fans', '>=', 350]], title: '심야 라디오', text: '새벽 2시, 지역 라디오에 \'{act}\'의 노래가 나간다고 한다. 진행자가 한마디를 부탁했다.',
+  { id: 'c_radio', songs: 1, when: [['fans', '>=', 350]], title: '심야 라디오', text: '새벽 2시, 지역 라디오에 \'{act}\'의 노래가 나간다고 한다. 진행자가 한마디를 부탁했다.',
     choices: [
       { label: '준비한 농담을 한다', odds: { stat: 'charm', base: 15 }, win: { text: '진행자가 물을 뿜었다. 다음 달에도 와 달라고 했다.', fx: { buzz: 14, fans: 240, charm: 3 } }, lose: { text: '3초간의 정적. 방송에서 3초는 영원이다.', fx: { mental: -6, buzz: 5, fans: 60 } } },
       { label: '아무 말 없이 노래만 튼다', text: '"새벽 택시에서 들었어요"라는 메시지가 왔다.', fx: { fans: 140, core: 6 } },
     ] },
-  { id: 'c_boss', age: [19, 26], title: '점장의 제안', text: '아르바이트 점장이 말한다. "정직원 자리가 났어. 보험도 되고. 음악은 쉬는 날에 해도 되잖아."',
+  { id: 'c_boss', not: ['job', 'major'], when: [['fans', '<', 3000]], age: [19, 26], title: '점장의 제안', text: '아르바이트 점장이 말한다. "정직원 자리가 났어. 보험도 되고. 음악은 쉬는 날에 해도 되잖아."',
     choices: [
       { label: '정중히 거절한다', text: '"그럴 줄 알았어." 점장은 폐기 도시락을 두 개 챙겨 주었다.', fx: { core: 8, mental: 3 } },
-      { label: '반년만 해 본다', text: '통장이 처음으로 따뜻했다. 기타 줄에는 먼지가 앉았다.', fx: { money: 420000, play: -4, stage: -3, core: -9, body: -5 } },
+      { label: '반년만 해 본다', text: '통장이 처음으로 따뜻했다. 가사 공책에는 먼지가 앉았다.', fx: { money: 420000, play: -4, stage: -3, core: -9, body: -5 } },
     ] },
-  { id: 'c_rival', title: '같은 날 시작한 이름', text: '비슷한 시기에 시작한 팀이 큰 페스티벌에 나간다. 축하한다고 쓰고, 지우고, 다시 쓴다.',
+  { id: 'c_rival', max: 20000, title: '같은 날 시작한 이름', text: '비슷한 시기에 시작한 팀이 큰 페스티벌에 나간다. 축하한다고 쓰고, 지우고, 다시 쓴다.',
     choices: [
       { label: '축하를 보내고 보러 간다', text: '분할 만큼 좋았다. 돌아오는 전철에서 가사 두 줄이 나왔다.', fx: { write: 5, mental: -3, stage: 3 } },
       { label: '알림을 끈다', text: '알림을 꺼도 이름은 보였다.', fx: { mental: -7, play: 4 } },
       { label: '합동 공연을 부탁한다', odds: { stat: 'charm', base: 10 }, win: { text: '"기다렸어, 그 말." 큰 무대의 구석 자리를 얻었다.', fx: { fansP: 16, fans: 160, buzz: 12 } }, lose: { text: '읽음 표시만 남았다.', fx: { mental: -6 } } },
     ] },
-  { id: 'c_letter', when: [['fans', '>=', 160]], title: '손 편지', text: '공연장 앞으로 편지가 왔다. 학교에 가기 싫은 날마다 \'{song}\'만 듣는다고 적혀 있다.',
+  { id: 'c_letter', songs: 1, when: [['fans', '>=', 160]], title: '손 편지', text: '공연장 앞으로 편지가 왔다. 학교에 가기 싫은 날마다 \'{song}\'만 듣는다고 적혀 있다.',
     choices: [
       { label: '답장을 쓴다', text: '세 번 고쳐 쓴 답장은 네 줄이었다. 반년 뒤, 앞줄에 교복이 보였다.', fx: { mental: 12, core: 8, fans: 20 } },
       { label: '벽에 붙여 둔다', text: '그만두고 싶은 날이면 벽을 본다.', fx: { mental: 9, core: 5 } },
     ] },
-  { id: 'c_gear', when: [['money', '>=', 120000]], title: '진열장 안의 악기', text: '18년 전 모델, 11만 엔. 직원이 말했다. "한번 쳐 보실래요?" 쳐 보면 끝이라는 걸 안다.',
+  { id: 'c_gear', plays: true, when: [['money', '>=', 120000]], title: '진열장 안의 악기', text: '18년 전 모델, 11만 엔. 직원이 말했다. "한번 쳐 보실래요?" 쳐 보면 끝이라는 걸 안다.',
     choices: [
       { label: '쳐 본다 (그리고 산다)', text: '돌아오는 길 내내 케이스를 안고 있었다.', fx: { money: -110000, play: 9, mental: 7, core: 4 } },
       { label: '가게를 나온다', text: '꿈에 두 번 나왔다.', fx: { mental: -3 } },
@@ -630,10 +631,10 @@ export const EVENTS = [
       { label: '웃으며 공연 전단을 돌린다', text: '여섯 명이 정말로 왔다. 한 명은 그 뒤로도 계속 왔다.', fx: { fans: 56, charm: 3, mental: 4 } },
       { label: '먼저 일어난다', text: '밤길에 흥얼거린 멜로디가 나쁘지 않았다.', fx: { mental: -6, write: 5 } },
     ] },
-  { id: 'c_theft', age: [17, 26], title: '사라진 악기', text: '화장실에 다녀온 3분. 공연장 뒤에 세워 둔 악기 케이스가 없다.',
+  { id: 'c_theft', plays: true, age: [17, 26], title: '사라진 악기', text: '화장실에 다녀온 3분. 공연장 뒤에 세워 둔 악기 케이스가 없다.',
     choices: [
       { label: 'SNS에 도움을 청한다', odds: { stat: 'charm', base: 30 }, win: { text: '중고 가게에서 봤다는 제보가 왔다. 찾으러 갔더니 점원이 팬이 되어 있었다.', fx: { fans: 180, buzz: 12, mental: 5 } }, lose: { text: '수백 번 공유됐지만 돌아오지 않았다. 새로 샀다.', fx: { money: -70000, mental: -8, buzz: 6 } } },
-      { label: '낡은 연습용으로 버틴다', text: '줄이 하나 안 맞는다. 그걸 피해서 치다 보니 새 버릇이 생겼다.', fx: { play: 5, mental: -5 } },
+      { label: '낡은 연습용으로 버틴다', text: '소리 하나가 안 맞는다. 그걸 피해서 치다 보니 새 버릇이 생겼다.', fx: { play: 5, mental: -5 } },
     ] },
 
   /* ===== 스물일곱 이후: 공통 ===== */
@@ -647,51 +648,36 @@ export const EVENTS = [
       { label: '새로 하나 만든다', text: '신랑도 신부도 울고 사회자도 울었다. 그 노래는 세상에 딱 한 번만 불렸다.', fx: { write: 4, mental: 9 }, log: '친구를 위해 한 번만 부를 노래를 만들었다' },
       { label: '이별 노래의 가사만 바꾼다', text: '하객 한 명이 원래 가사로 따라 불렀다. 잠깐 공기가 얼었다.', fx: { charm: 4, fans: 60, mental: 2 } },
     ] },
-  { id: 'l_partner', age: [27, 40], title: '같이 살래?', text: '공연이 끝나면 늘 마지막까지 의자를 접어 주던 사람이 있다. 어느 날 그 사람이 말한다. "의자 접는 거, 집에서도 할 수 있는데."',
-    choices: [
-      { label: '같이 산다', text: '첫날 밤 둘 다 이불을 가져오지 않았다는 걸 알았다. 커튼을 덮고 웃었다.', fx: { mental: 14, core: 4, flag: 'partner' }, log: '의자를 접어 주던 사람과 살기 시작했다' },
-      { label: '지금은 음악만으로 벅차다고 한다', text: '그 사람은 다음 공연에도 와서 의자를 접었다. 그다음 공연에는 오지 않았다.', fx: { mental: -7, write: 6 }, log: '함께 살자는 말을 거절했다' },
-    ] },
-  { id: 'l_child', age: [29, 44], flag: 'partner', title: '세 사람이 될까', text: '저녁을 먹다가 그 사람이 말한다. "우리, 아이가 있는 집은 어떨까." 투어 일정표가 냉장고에 붙어 있다.',
-    choices: [
-      { label: '아이를 맞이한다', text: '아이는 드럼 소리에는 잘 자고 자장가에는 깼다. 이유는 끝내 알 수 없었다.', fx: { mental: 12, body: -10, money: -150000, write: 4, flag: 'child' }, log: '아이를 맞이했다' },
-      { label: '둘이서 산다', text: '일정표 옆에 둘만의 여행 날짜를 적었다. 그 칸은 한 번도 지우지 않았다.', fx: { mental: 10, core: 5 }, log: '둘이서 살기로 했다' },
-    ] },
-  { id: 'l_kid2', age: [38, 60], flag: 'child', title: '"그거 배우고 싶어"', text: '아이가 악기점 앞에서 멈췄다. 움직이지 않는다. 그 얼굴을 안다. 여섯 살의 내 얼굴이다.',
-    choices: [
-      { label: '"뭐 배우고 싶은데?"라고 묻는다', text: '아이가 가리킨 것은 전혀 예상 못 한 악기였다. 집이 아주 시끄러워졌다.', fx: { mental: 14, core: 6, money: -60000 }, log: '아이가 악기점 앞에서 멈춰 섰다' },
-      { label: '말없이 옆에 같이 서 있는다', text: '한참을 둘이 서 있었다. 심부름 가던 길이라는 걸 둘 다 잊었다.', fx: { mental: 10, write: 6 }, log: '아이와 악기점 앞에 오래 서 있었다' },
-    ] },
   { id: 'l_ad', age: [27, 50], when: [['fans', '>=', 3000]], title: '15초짜리 섬유유연제', text: '광고 음악 의뢰가 왔다. 조건은 하나. "포근하지만 너무 포근하지 않게."',
     choices: [
       { label: '만든다', text: '전국의 빨래가 내 멜로디로 돌아갔다. 내 이름은 어디에도 없었다.', fx: { money: 600000, core: -6, buzz: 6 } },
       { label: '내 노래를 써 달라고 역제안한다', odds: { stat: 'charm', base: 10 }, win: { text: '"너무 포근한데… 좋네요." 광고가 나간 주에 검색량이 폭발했다.', fx: { money: 400000, fansP: 25, buzz: 22, core: 5 }, log: '내 노래가 광고에 그대로 쓰였다' }, lose: { text: '"역시 너무 포근하네요." 의뢰는 다른 사람에게 갔다.', fx: { mental: -4, core: 3 } } },
     ] },
-  { id: 'l_festival', age: [27, 52], when: [['fans', '>=', 8000]], title: '한여름 페스티벌, 오후 1시', text: '가장 더운 시간, 가장 작은 무대. 옆 큰 무대에는 해외 스타가 선다. 저쪽 저음이 여기까지 온다.',
+  { id: 'l_festival', max: 20000, age: [27, 52], when: [['fans', '>=', 8000]], title: '한여름 페스티벌, 오후 1시', text: '가장 더운 시간, 가장 작은 무대. 옆 큰 무대에는 해외 스타가 선다. 저쪽 저음이 여기까지 온다.',
     ask: { at: 'ask', title: '한여름의 제안', text: '한여름 페스티벌에서 제안이 왔다. 오후 1시, 가장 작은 무대. 담당자가 말한다. "덥고, 짧고, 옆 무대가 시끄러워요. 그래도 처음 보는 사람이 제일 많이 지나가요."', yes: '무대에 선다', no: { at: 'askguest', label: '올해는 관객으로 간다', text: '표를 사서 들어갔다. 맥주를 들고 처음부터 끝까지 남의 노래만 들었다. 오랜만이었다.', fx: { mental: 11, core: 4 } } },
     choices: [
       { label: '저쪽 저음에 맞춰 연주한다', odds: { stat: 'play', base: 15 }, win: { text: '남의 저음을 빌려 만든 즉흥곡에 지나가던 사람들이 멈췄다. 영상이 퍼졌다.', fx: { fansP: 28, buzz: 24, core: 6 }, log: '옆 무대의 저음을 빌려 전설의 공연을 했다' }, lose: { text: '반 박자씩 어긋났다. 더위 탓으로 돌리기에는 너무 정직한 반 박자였다.', fx: { mental: -7, body: -8, play: 2 } } },
       { label: '물을 뿌리며 버틴다', text: '음악보다 물을 기억하는 사람이 많았다. 그래도 티셔츠가 다 팔렸다.', fx: { fansP: 9, money: 180000, body: -6 } },
     ] },
-  { id: 'l_ai', age: [28, 60], when: [['fans', '>=', 2300]], title: '내가 부르지 않은 노래', text: '친구가 링크를 보냈다. "신곡 좋다!" 내 목소리다. 하지만 나는 이 노래를 부른 적이 없다. 기계가 만든 것이다. 조회 수는 내 최고 기록의 두 배다.',
+  { id: 'l_ai', sing: true, age: [28, 60], when: [['fans', '>=', 2300]], title: '내가 부르지 않은 노래', text: '친구가 링크를 보냈다. "신곡 좋다!" 내 목소리다. 하지만 나는 이 노래를 부른 적이 없다. 기계가 만든 것이다. 조회수는 내 최고 기록의 두 배다.',
     choices: [
       { label: '내려 달라고 요청한다', text: '열두 번의 메일 끝에 지워졌다. 비슷한 것이 세 개 더 생겨 있었다.', fx: { mental: -8, core: 7 } },
       { label: '그 노래를 진짜로 불러 버린다', odds: { stat: 'stage', base: 20 }, win: { text: '숨이 섞인 진짜 쪽이 이겼다. "이게 원곡이네"라는 댓글이 제일 위에 올랐다.', fx: { fansP: 20, buzz: 25, core: 9 }, log: '기계가 만든 내 노래를 진짜로 불러 이겼다' }, lose: { text: '"AI가 더 낫다"는 댓글에 좋아요를 누른 사람 중에 아는 이름이 있었다.', fx: { mental: -14, core: -4, buzz: 8 } } },
     ] },
-  { id: 'l_cover', age: [32, 60], songs: 4, title: '모르는 아이의 \'{song}\'', text: '열몇 살쯤 된 아이가 방에서 \'{song}\'을 부르는 영상을 봤다. 두 번째 코드를 틀리게 친다. 그런데 틀린 쪽이 더 좋다.',
+  { id: 'l_cover', age: [32, 60], songs: 4, title: '모르는 아이의 \'{song}\'', text: '열몇 살쯤 된 아이가 방에서 \'{song}\'의 후렴을 부르는 영상을 봤다. 두 번째 코드를 틀리게 친다. 그런데 틀린 쪽이 더 좋다.',
     choices: [
       { label: '"그 코드, 훔쳐도 될까요?"라고 댓글을 단다', text: '아이는 사흘 동안 아무 말도 못 했다. 다음 공연부터 나는 틀린 코드로 친다.', fx: { write: 4, fansP: 6, charm: 3, mental: 8 }, log: '모르는 아이에게서 코드를 훔쳤다' },
-      { label: '아무 말 없이 여러 번 본다', text: '조회 수 40 중에 스물두 번이 나였다.', fx: { mental: 11, core: 5 } },
+      { label: '아무 말 없이 여러 번 본다', text: '조회수 40 중에 스물두 번이 나였다.', fx: { mental: 11, core: 5 } },
     ] },
   { id: 'l_critic', age: [34, 55], when: [['fans', '>=', 2000]], title: '"한때 좋아했던"', text: '기사 제목. "한때 좋아했던 음악가들의 지금." 사진 속 나는 하필 하품을 하고 있다.',
     choices: [
-      { label: '그 제목을 노래로 만든다', text: '\'한때 좋아했던\'은 발표하자마자 기사가 났다. 이번에는 사진이 잘 나왔다.', fx: { song: 12, fansP: 8, core: 7 }, log: '나를 비꼰 기사 제목으로 노래를 만들었다' },
+      { label: '그 제목을 노래로 만든다', text: '\'한때 좋아했던\'은 발표하자마자 기사가 났다. 이번에는 사진이 잘 나왔다.', fx: { song: 12, title: '한때 좋아했던', fansP: 8, core: 7 }, log: '나를 비꼰 기사 제목으로 노래를 만들었다' },
       { label: '하루 종일 댓글을 읽는다', text: '"아직 활동해요?"에 "네"라고 쓰고 지웠다.', fx: { mental: -11, write: 3 } },
       { label: '기사를 액자에 넣는다', text: '집에 온 사람마다 웃는다. 나도 이제는 웃는다.', fx: { mental: 5, charm: 3 } },
     ] },
   { id: 'l_rookie', age: [32, 60], title: '앞 순서의 아이들', text: '오프닝을 맡은 신인들이 대기실에서 떨고 있다. 표 할당을 못 채웠다고, 모자란 돈을 세고 있다. 천 엔짜리가 자꾸 모자란다.',
     choices: [
-      { label: '남은 표를 내가 다 산다', text: '그 표로 아르바이트하는 사람들을 전부 불렀다. 신인들은 그날 매진을 했다.', fx: { money: -30000, mental: 11, core: 7, charm: 2 }, log: '후배의 남은 표를 전부 샀다' },
+      { label: '남은 표를 내가 다 산다', text: '그 표로 공연장 아르바이트생들을 전부 불렀다. 신인들은 그날 매진을 했다.', fx: { money: -30000, mental: 11, core: 7, charm: 2 }, log: '후배의 남은 표를 전부 샀다' },
       { label: '"나도 그랬어" 하고 어깨를 두드린다', text: '위로가 되었는지는 모르겠다. 돈은 여전히 모자랐다.', fx: { mental: 3 } },
       { label: '같이 한 곡 하자고 한다', text: '리허설도 없이 올랐다. 제일 많이 떤 사람은 나였다.', fx: { stage: 4, fansP: 6, buzz: 6 } },
     ] },
@@ -700,30 +686,30 @@ export const EVENTS = [
       { label: '제목부터 고친다', text: '"꿈은 가끔 이루어지고, 대부분 모양이 바뀝니다." 뒷줄의 한 명이 고개를 들었다.', fx: { charm: 4, core: 8, mental: 5 }, log: '모교에서 꿈은 모양이 바뀐다고 말했다' },
       { label: '말은 접고 노래를 한다', text: '삼백 개의 휴대폰이 올라왔다. 선생님들이 제일 신나 있었다.', fx: { fansP: 6, stage: 3, mental: 4 } },
     ] },
-  { id: 'l_disk', age: [34, 60], songs: 3, title: '낡은 휴대폰', text: '서랍에서 고등학교 때 쓰던 휴대폰이 나왔다. 켜진다. 이불 속에서 녹음한 그 파일이 아직 있다.',
+  { id: 'l_disk', age: [34, 60], songs: 3, title: '낡은 휴대폰', text: '서랍에서 고등학교 때 쓰던 휴대폰이 나왔다. 켜진다. 아무에게도 들려준 적 없는 녹음 파일이 하나 있다.',
     choices: [
       { label: '그대로 공개한다', text: '음질은 끔찍하고 숨소리는 컸다. 지금까지 낸 것 중 가장 많은 편지가 왔다.', fx: { fansP: 12, core: 12, mental: 5 }, log: '열여섯에 녹음한 노래를 그대로 공개했다' },
       { label: '지금의 목소리를 겹쳐 녹음한다', text: '열여섯의 나와 화음을 맞췄다. 그 아이가 조금 빨랐다.', fx: { song: 16, mental: 7 }, log: '열여섯의 나와 화음을 맞췄다' },
     ] },
-  { id: 'l_parent', age: [38, 58], title: '병원 복도', text: '아버지가 입원했다. 병실 라디오에서 우연히 \'{song}\'이 흘러나온다. 아버지가 간호사에게 말한다. "이거, 우리 애 노래요."',
+  { id: 'l_parent', songs: 1, age: [38, 58], title: '병원 복도', text: '아버지가 입원했다. 병실 라디오에서 우연히 \'{song}\'의 첫 소절이 흘러나온다. 아버지가 간호사에게 말한다. "이거, 우리 애 노래요."',
     choices: [
       { label: '일을 줄이고 곁에 있는다', text: '아버지는 묻지 않던 것을 물었다. "그 노래는 어떻게 만들었냐." 여름 내내 이야기했다.', fx: { mental: 6, core: 8, fansP: -8, write: 5 }, log: '아버지 곁에서 여름을 보냈다' },
       { label: '공연 사이사이 병원에 간다', text: '무대 의상 위에 외투를 걸치고 병실에 갔다. 아버지는 반짝이가 묻었다고 웃었다.', fx: { body: -14, mental: -3, stage: 3 }, log: '공연과 병원을 오갔다' },
     ] },
-  { id: 'l_house', age: [40, 60], title: '역 앞 라이브하우스, 폐업', text: '첫 공연을 했던 곳이 문을 닫는다. 사장이 벽에서 떼어 낸 종이를 건넨다. 그날의 정산표다. "이거, 네 거지?"',
+  { id: 'l_house', flag: 'firstLive', age: [40, 60], title: '역 앞 라이브하우스, 폐업', text: '첫 공연을 했던 곳이 문을 닫는다. 사장이 벽에서 떼어 낸 종이를 건넨다. 그날의 정산표다. "이거, 네 거지?"',
     choices: [
       { label: '마지막 날 공연을 한다', text: '60명 정원에 백 명이 들어왔다. 할당은 없었다. 사장이 처음으로 앞줄에서 봤다.', fx: { core: 14, mental: 8, fansP: 6, money: -20000 }, log: '첫 공연장의 마지막 날 무대에 섰다' },
-      { label: '정산표를 받아 지갑에 넣는다', text: '모자란 표의 수가 적혀 있었다. 그 숫자를 보고 이렇게 웃게 될 줄은 몰랐다.', fx: { mental: 10, write: 4 }, log: '첫 공연의 정산표를 돌려받았다' },
+      { label: '정산표를 받아 지갑에 넣는다', text: '그날 판 표의 수가 적혀 있었다. 그 숫자를 보고 이렇게 웃게 될 줄은 몰랐다.', fx: { mental: 10, write: 4 }, log: '첫 공연의 정산표를 돌려받았다' },
     ] },
-  { id: 'l_book', age: [44, 60], when: [['fans', '>=', 5000]], title: '시험에 나온 가사', text: '\'{song}\'의 가사가 국어 문제집에 실렸다. "이 부분에서 글쓴이의 심정으로 알맞은 것은?" 풀어 봤다. 틀렸다.',
+  { id: 'l_book', songs: 1, age: [44, 60], when: [['fans', '>=', 5000]], title: '시험에 나온 가사', text: '\'{song}\'의 가사가 국어 문제집에 실렸다. "이 부분에서 글쓴이의 심정으로 알맞은 것은?" 풀어 봤다. 틀렸다.',
     choices: [
       { label: '출판사에 정정을 요청한다', text: '"글쓴이의 의견은 하나의 해석으로 참고하겠습니다"라는 답이 왔다.', fx: { buzz: 14, charm: 3, mental: 3 }, log: '내 가사 문제를 내가 틀렸다' },
       { label: '정답 쪽이 더 멋있어서 받아들인다', text: '다음 인터뷰부터는 문제집의 정답대로 대답했다.', fx: { mental: 9, write: 3, fansP: 3 } },
     ] },
-  { id: 'l_fan', age: [44, 60], when: [['fans', '>=', 800]], title: '앞줄에서 셋째 줄로', text: '첫 라이브 때부터 앞줄에 서던 팬이 보인다. 이제는 의자가 있는 셋째 줄이다. 옆에는 닮은 얼굴의 젊은 사람이 앉아 있다.',
+  { id: 'l_fan', flag: 'firstLive', age: [44, 60], when: [['fans', '>=', 800]], title: '앞줄에서 셋째 줄로', text: '첫 라이브 때부터 앞줄에 서던 팬이 보인다. 이제는 의자가 있는 셋째 줄이다. 옆에는 닮은 얼굴의 젊은 사람이 앉아 있다.',
     choices: [
       { label: '두 사람을 위해 첫 곡을 바꾼다', text: '젊은 쪽이 가사를 다 알고 있었다. 자장가로 들었다고 했다.', fx: { mental: 13, core: 9, fansP: 4 }, log: '팬의 아이가 내 노래를 자장가로 알고 있었다' },
-      { label: '눈을 맞추고 고개를 숙인다', text: '저쪽도 고개를 숙였다. 이십몇 년 만의 첫 인사였다.', fx: { mental: 10, stage: 3 } },
+      { label: '눈을 맞추고 고개를 숙인다', text: '저쪽도 고개를 숙였다. 몇십 년 만의 첫 인사였다.', fx: { mental: 10, stage: 3 } },
     ] },
 
   /* ----- 메이저에서만 ----- */
@@ -735,39 +721,34 @@ export const EVENTS = [
   { id: 'm_anime', flag: 'major', age: [18, 48], title: '애니메이션 주제가', text: '인기 만화의 주제가 의뢰다. 원작 32권을 받았다. 마감은 2주. 후렴에 필살기 이름을 넣어 달라고 한다.',
     choices: [
       { label: '32권을 다 읽고 쓴다', odds: { stat: 'write', base: 20 }, win: { text: '조연의 한마디에서 가사가 나왔다. 원작자가 "그 인물을 알아줘서 고맙다"고 편지를 보냈다.', fx: { song: 18, fansP: 55, buzz: 34, body: -8 }, log: '애니메이션 주제가가 크게 알려졌다' }, lose: { text: '마감 새벽, 31권에서 잠들었다. 노래는 무난했고 무난하게 잊혔다.', fx: { fansP: 14, body: -14 } } },
-      { label: '필살기 이름부터 외친다', text: '전국의 초등학생이 따라 외쳤다. 인터뷰마다 외쳐 달라고 한다.', fx: { fansP: 32, buzz: 26, core: -11 }, log: '초등학생들이 내 노래로 필살기를 외쳤다' },
+      { label: '필살기 이름부터 외친다', text: '전국의 초등학생이 따라 외쳤다. 인터뷰마다 외쳐 달라고 한다.', fx: { fansP: 32, buzz: 26, core: -11, song: 6 }, log: '초등학생들이 내 노래로 필살기를 외쳤다' },
     ] },
-  { id: 'm_yearend', flag: 'major', when: [['fans', '>=', 100000]], title: '섣달그믐의 생방송', text: '연말 가요제 당일. 대기실 옆방에는 어릴 때 전파사 TV에서 보던 그 가수가 있다.',
+  { id: 'm_yearend', half: 1, flag: 'major', when: [['fans', '>=', 100000]], title: '섣달그믐의 생방송', text: '연말 가요제 당일. 대기실 옆방에는 어릴 때 TV에서 보던 가수가 있다.',
     ask: { at: 'ask', title: '연말 가요제의 섭외', text: '연말 가요제에서 섭외가 왔다. 온 나라가 귤을 까며 보는 방송이다. 소식을 들은 엄마는 벌써 이웃에게 말했다.', yes: '출연한다', no: { at: 'askhome', label: '올해는 사양한다', text: '엄마는 이웃에게 "내년"이라고 했다. 섣달그믐에 온 가족이 귤을 한 상자 비웠다.', fx: { mental: 10, core: 9 }, log: '연말 가요제 섭외를 사양했다' } },
     choices: [
       { label: '인사하러 간다', text: '"떨리지? 나는 마흔 번째인데도 떨려." 그 말을 듣고 나니 조금 덜 떨렸다.', fx: { fansP: 24, mental: 9, stage: 4, buzz: 18 }, log: '연말 가요제 무대에 섰다' },
       { label: '방송에 나올 가족에게 신호를 정한다', text: '귀를 두 번 만지면 "밥 먹었어"라는 뜻. 전국이 그 동작의 의미를 추측했다.', fx: { fansP: 27, core: 9, buzz: 14 }, log: '연말 생방송에서 가족에게 신호를 보냈다' },
     ] },
-  { id: 'm_renew', flag: 'major', age: [27, 56], title: '재계약', text: '두 번째 계약서는 첫 번째보다 두껍다. 담당자가 바뀌었고, 새 담당자는 내 노래를 하나 안다. 제일 안 좋아하는 노래다.',
+  { id: 'm_renew', flag: 'major', gap: ['major', 3], age: [27, 56], title: '재계약', text: '두 번째 계약서는 첫 번째보다 두껍다. 담당자가 바뀌었고, 새 담당자는 내 노래를 하나 안다. 제일 안 좋아하는 노래다.',
     choices: [
       { label: '다시 서명한다', text: '큰 배는 천천히 돈다. 그래도 큰 배다.', fx: { fansP: 14, money: 800000, core: -8 } },
-      { label: '나와서 직접 회사를 만든다', text: '직원은 나 하나. 사장도 나다. 첫 회의에서 만장일치로 3초를 되돌렸다.', fx: { core: 20, fansP: -10, money: -200000, do: 'leavemajor' }, log: '회사를 나와 직접 레이블을 만들었다' },
+      { label: '나와서 직접 회사를 만든다', text: '직원은 나 하나. 사장도 나다. 첫 회의에서 낸 의견은 전부 만장일치로 통과됐다.', fx: { core: 20, fansP: -10, money: -200000, do: 'leavemajor' }, log: '회사를 나와 직접 레이블을 만들었다' },
     ] },
 
   /* ----- 스물일곱 이후: 밴드 ----- */
-  { id: 'lb_baby', route: 'band', age: [28, 42], title: '연습 불참 사유', text: '{m:이} 단체 대화방에 사진을 올렸다. 아주 작은 손이다. "한동안 저녁 연습은 어려울 것 같아."',
-    choices: [
-      { label: '연습을 아침으로 옮긴다', text: '아침 아홉 시의 록은 생각보다 괜찮았다. 아기는 킥 드럼 소리에 잘 잤다.', fx: { rel: 18, core: 7, body: -4 }, log: '연습 시간을 아침 아홉 시로 옮겼다' },
-      { label: '대신 칠 사람을 구한다', text: '{m:은} "당연하지"라고 했다. 그날 밤 대화방에서 나갔다가 다시 들어왔다.', fx: { rel: -20, core: -6, fansP: 5 } },
-    ] },
   { id: 'lb_money', route: 'band', age: [27, 50], when: [['fans', '>=', 5000]], title: '정산일', text: '처음으로 나눌 만한 돈이 생겼다. 그래서 처음으로 돈 때문에 조용해졌다. {m:이} 계산기를 뒤집어 놓는다.',
     choices: [
       { label: '무조건 똑같이 나눈다', text: '"곡은 네가 더 많이 썼잖아." "그러니까 내가 정하는 거야." 계산기는 다시 뒤집히지 않았다.', fx: { relAll: 12, core: 9, money: -120000 }, log: '돈을 똑같이 나누기로 정했다' },
       { label: '쓴 만큼, 한 만큼 나눈다', text: '공평했다. 공평한 것과 괜찮은 것은 달랐다.', fx: { money: 300000, relAll: -11, core: -6 } },
     ] },
-  { id: 'lb_move', route: 'band', age: [28, 46], title: '전근', text: '{m:이} 낮에 다니는 회사에서 발령이 났다. 고속열차로 세 시간 거리다. "주말마다 올게." 다들 안다. 주말마다는 못 온다.',
+  { id: 'lb_move', max: 20000, route: 'band', age: [28, 46], title: '전근', text: '{m:이} 낮에 다니는 회사에서 발령이 났다. 고속열차로 세 시간 거리다. "주말마다 올게." 다들 안다. 주말마다는 못 온다.',
     choices: [
       { label: '우리가 그쪽으로 간다', text: '그 도시에서 첫 공연을 했다. {m}의 직장 동료 열한 명이 왔다.', fx: { rel: 17, core: 7, fans: 240, money: -50000, body: -5 }, log: '전근 간 멤버의 도시에서 공연했다' },
       { label: '파일을 주고받으며 만든다', text: '합주실 대신 폴더가 생겼다. 폴더 이름은 \'합주실\'이다.', fx: { write: 5, rel: -4, core: -3 } },
     ] },
-  { id: 'lb_joke', route: 'band', age: [35, 60], title: '이십 년 된 농담', text: '{m:이} 또 그 농담을 한다. 첫 합주 때부터 하던 농담이다. 신입 스태프만 웃는다.',
+  { id: 'lb_joke', route: 'band', years: [15, 45], age: [35, 60], title: '오래된 농담', text: '{m:이} 또 그 농담을 한다. 첫 합주 때부터 하던 농담이다. 신입 스태프만 웃는다.',
     choices: [
-      { label: '끝 대사를 다 같이 외친다', text: '합이 완벽했다. 연주보다 완벽했다.', fx: { relAll: 11, core: 10, mental: 6 }, log: '이십 년 된 농담을 다 같이 외쳤다' },
+      { label: '끝 대사를 다 같이 외친다', text: '합이 완벽했다. 연주보다 완벽했다.', fx: { relAll: 11, core: 10, mental: 6 }, log: '오래된 농담을 다 같이 외쳤다' },
       { label: '"그거 이제 그만하자"고 한다', text: '다음 연습부터 {m:은} 그 농담을 하지 않았다. 대기실이 이상하게 넓었다.', fx: { rel: -13, core: -5, mental: -4 } },
     ] },
 
@@ -784,7 +765,7 @@ export const EVENTS = [
     ] },
   { id: 'ls_wall', route: 'solo', age: [28, 55], title: '모두가 원하는 {act}', text: '팬들이 만든 설문. "{act} 하면 떠오르는 것은?" 1위 새벽, 2위 비, 3위 외로움. 요즘 나는 일찍 자고, 맑은 날이 좋고, 별로 외롭지 않다.',
     choices: [
-      { label: '아침 노래를 낸다', text: '"변했다"가 절반, "나도 변했다"가 절반이었다. 뒤의 절반과 오래 갔다.', fx: { core: 15, fansP: -6, write: 5 }, log: '새벽의 가수가 아침 노래를 냈다' },
+      { label: '아침 노래를 낸다', text: '"변했다"가 절반, "나도 변했다"가 절반이었다. 뒤의 절반과 오래 갔다.', fx: { core: 15, fansP: -6, song: 6 }, log: '새벽의 가수가 아침 노래를 냈다' },
       { label: '새벽 노래를 하나 더 쓴다', text: '기대한 만큼 사랑받았다. 녹음은 오전 열 시에 했다.', fx: { fansP: 16, core: -12, song: 6 } },
     ] },
   { id: 'ls_duet', route: 'solo', age: [30, 58], when: [['fans', '>=', 2500]], title: '듀엣 제안', text: '나와 정반대의 가수가 듀엣을 제안했다. 저쪽은 폭죽, 나는 성냥이다.',
@@ -794,6 +775,7 @@ export const EVENTS = [
     ] },
 
   ...JPOP,
+  ...FAMILY,
 ];
 
 /* 인생의 갈림길. 조건을 채우면 일반 사건보다 먼저 온다. */
@@ -803,9 +785,9 @@ export const TURNING = {
     choices: [
       { label: '상경해서 음악만 한다', text: '다다미 네 장 반, 벽이 얇다. 짐을 풀자 바닥이 사라졌다.', fx: { money: -120000, stage: 4, write: 4, core: 8, buzz: 8 }, log: '졸업 후 상경해 음악에 걸었다' },
       { label: '대학에 다니며 계속한다', text: '강의실 맨 뒷자리에서 가사를 쓴다. 출석 점수는 나쁘지 않다.', fx: { money: 60000, mental: 8, core: -4, charm: 3 }, log: '대학에 다니며 음악을 계속했다' },
-      { label: '취직하고 밤에 한다', text: '첫 월급으로 이펙터를 샀다. 처음으로 가격표를 보지 않았다.', fx: { money: 350000, body: -8, core: -8, play: 2 }, log: '취직하고 밤마다 음악을 했다' },
+      { label: '취직하고 밤에 한다', text: '첫 월급으로 좋은 헤드폰을 샀다. 처음으로 가격표를 보지 않았다.', fx: { money: 350000, body: -8, core: -8, play: 2, flag: 'job' }, log: '취직하고 밤마다 음악을 했다' },
     ] },
-  tosolo: { id: 'tosolo', route: 'band', age: [18, 36], when: [['fans', '>=', 1600], ['turn', '>=', 7]], title: '명함 한 장', text: '공연이 끝난 뒤, 음반사 사람이 나만 따로 불렀다. "{me} 씨 혼자라면 지금 바로 키울 수 있습니다. 밴드로는… 어렵습니다." 대기실에서는 멤버들이 뒤풀이 메뉴를 고르고 있다.',
+  tosolo: { id: 'tosolo', not: ['major', 'dome'], route: 'band', age: [18, 36], when: [['fans', '>=', 1600], ['turn', '>=', 7]], title: '명함 한 장', text: '공연이 끝난 뒤, 음반사 사람이 나만 따로 불렀다. "{me} 씨 혼자라면 지금 바로 키울 수 있습니다. 밴드로는… 어렵습니다." 대기실에서는 멤버들이 뒤풀이 메뉴를 고르고 있다.',
     choices: [
       { label: '명함을 받고, 혼자 걷는다', text: '말을 꺼내자 {m:이} 먼저 웃었다. "언젠가 그럴 줄 알았어." 그 말이 제일 아팠다.', fx: { fansP: 12, buzz: 25, mental: -14, do: 'solo' }, log: '밴드를 떠나 혼자 걷기로 했다' },
       { label: '명함을 찢고 대기실로 돌아간다', text: '"늦었네, 라면으로 정했어." 말하지 않았다. 말하지 않아도 되는 밤이었다.', fx: { core: 20, relAll: 12, mental: 5 }, log: '솔로 제안을 거절했다' },
@@ -830,7 +812,7 @@ export const TURNING = {
   leaving: { id: 'leaving', title: '{m:이} 할 말이 있대', text: '패밀리 레스토랑 구석 자리. {m:은} 음료가 다 식을 때까지 말이 없다가 결국 입을 열었다. "나, 여기까지 할게."',
     choices: [
       { label: '붙잡는다', odds: { stat: 'charm', base: 5 }, win: { text: '"…한 번만이다." {m:은} 식은 커피를 다 마셨다.', fx: { rel: 34, core: 6 }, log: '떠나려는 {m:을} 붙잡았다' }, lose: { text: '"고마워. 그래도 갈게." 계산은 {m:이} 했다.', fx: { do: 'leave', core: -8, mental: -8 } } },
-      { label: '보내 준다', text: '문 앞에서 악수를 했다. 굳은살이 같은 자리에 있었다.', fx: { do: 'leave', core: 3, mental: -5 } },
+      { label: '보내 준다', text: '문 앞에서 악수를 했다. 둘 다 먼저 놓지 않았다.', fx: { do: 'leave', core: 3, mental: -5 } },
     ] },
   burnout: { id: 'burnout', title: '일어나지 못한 아침', text: '알람을 끄고 다시 누웠다. 그게 사흘째다. 노래가 소음처럼 들린다.',
     choices: [
@@ -842,7 +824,7 @@ export const TURNING = {
       { label: '음악을 내려놓는다', text: '아침에 새소리가 들렸다. 그냥 새소리였다. 좋았다.', fx: { mental: 40, do: 'quit' } },
       { label: '느리게, 아주 느리게 계속한다', text: '한 달에 네 마디. 그 정도면 할 수 있었다.', fx: { mental: 38, body: 15, fansP: -25, core: 10 } },
     ] },
-  broke: { id: 'broke', title: '잔액 부족', text: '전철 개찰구가 닫혔다. 뒤에 줄이 길다. 이번 달 월세는 이미 지난달 월세다.',
+  broke: { id: 'broke', title: '잔액 부족', text: '전철 개찰구가 닫혔다. 뒤에 줄이 길다. 지난달 월세도 아직 못 냈다.',
     choices: [
       { label: '악기를 판다', text: '가게 주인이 "맡아 두는 걸로 할게"라고 했다. 아직 진열되지 않았다고 한다.', fx: { lent: 330000, play: -5, mental: -10 }, log: '악기를 팔았다' },
       { label: '집에 전화한다', text: '이유를 묻지 않고 돈이 들어왔다. 입금자 이름이 \'밥은 먹고\'였다.', fx: { lent: 380000, mental: -6, core: -6 }, log: '집에 전화해 돈을 빌렸다' },
@@ -854,9 +836,19 @@ export const TURNING = {
       { label: '사정을 솔직하게 알리고 모금 공연을 연다', odds: { stat: 'charm', base: 5 }, win: { text: '모금함에 "다음 곡 값"이라고 적힌 봉투가 있었다. 울지 않으려고 농담을 했다.', fx: { moneyL: 420000, core: 8, mental: 4 } }, lose: { text: '모금함에는 동전과 응원의 말이 있었다. 월세는 응원으로 낼 수 없었다.', fx: { moneyL: 180000, mental: -12, core: 3 } } },
       { label: '음악을 접고 취직한다', text: '가사가 적힌 독촉장은 버리지 않았다.', fx: { do: 'quit' } },
     ] },
-  dome: { id: 'dome', early: 'big', age: [18, 57], when: [['fans', '>=', 400000]], title: '천장이 안 보이는 곳', text: '담당자가 도면을 펼쳤다. 돔이다. 5만 석. 노르마 스무 장을 못 채워 돈을 물어내던 사람에게, 표 오만 장을 맡기겠다고 한다.',
+  j_tour: { id: 'j_tour', age: [20, 56], when: [['fans', '>=', 8000]], title: '벽에 붙은 지도', text: '담당자가 커다란 지도를 벽에 붙였다. 가 본 적 없는 도시마다 노래를 들으러 오겠다는 사람이 있다고 한다. 떠나면 한동안 집에 돌아오는 날은 손에 꼽는다.',
     choices: [
-      { label: '선다', text: '불이 꺼지자 오만 명이 숨을 들이쉬었다. 첫 음을 내기 직전, 역 앞 라이브하우스의 빈 바닥이 떠올랐다.', fx: { flag: 'dome', do: 'domeshow', fansP: 12, mental: 12, core: 6 }, log: '돔에 섰다' },
+      { label: '투어를 떠난다', text: '지도에 핀을 꽂았다. 다음 달력은 도시 이름으로 채워진다.', fx: { do: 'touryear', core: 3 } },
+      { label: '이번에는 집에 있는다', text: '지도는 벽에 그대로 두었다. 가끔 가 보고 싶은 곳을 손가락으로 짚었다.', fx: { body: 8, mental: 7, write: 2 } },
+    ] },
+  j_tour2: { id: 'j_tour2', flag: 'toured', age: [20, 56], when: [['fans', '>=', 90000]], title: '더 큰 지도', text: '담당자가 새 지도를 가져왔다. 지난번에 클럽이었던 핀이 이번에는 모두 체육관이다. 무대를 싣고 다닐 트럭만 네 대라고 한다.',
+    choices: [
+      { label: '큰 투어를 떠난다', text: '지난번에 묵었던 여관에 전화했더니 이름을 기억하고 있었다. 이번에는 방이 서른 개 필요하다고 했다.', fx: { do: 'tour2year', core: 3 } },
+      { label: '한곳에서 오래 공연한다', text: '작은 극장을 한 달 빌렸다. 멀리 사는 사람들이 이번에는 반대로 이쪽으로 여행을 왔다.', fx: { core: 9, mental: 5, fansP: 3 } },
+    ] },
+  dome: { id: 'dome', early: 'big', age: [18, 57], when: [['fans', '>=', 400000]], title: '천장이 안 보이는 곳', text: '담당자가 도면을 펼쳤다. 돔이다. 5만 석. 첫 공연의 표를 걱정하던 사람에게, 표 오만 장을 맡기겠다고 한다.',
+    choices: [
+      { label: '선다', text: '담당자가 달력의 끝쪽에 빨간 동그라미를 그렸다. 이제부터 하룻밤을 준비하는 데 한 해를 쓴다.', fx: { do: 'domeyear', mental: 4 }, log: '돔에 서기로 했다' },
       { label: '대신 작은 공연장 백 곳을 돈다', text: '오백 명씩 백 번. 같은 오만 명인데, 백 번 다 얼굴이 보였다.', fx: { core: 24, body: -15, mental: 9, fansP: 6, flag: 'hundred' }, log: '돔 대신 작은 공연장 백 곳을 돌았다' },
     ] },
   thirty: { id: 'thirty', title: '서른', text: '생일 케이크의 초를 아무도 정확히 세지 않는다. 같이 시작한 사람들 중 절반은 다른 일을 한다. 남은 절반도 다른 일을 같이 한다. 앞으로의 십 년을 어떻게 쓸까.',
@@ -865,27 +857,27 @@ export const TURNING = {
       { label: '아이들을 가르치며 계속한다', text: '첫 학생은 의자 높이부터 틀렸다. 맞춰 주면서 잠깐 말을 잃었다.', fx: { flag: 'teach', mental: 8, charm: 4, core: -3 }, log: '서른, 가르치는 일을 시작했다' },
       { label: '곁에 있는 사람들을 먼저 챙긴다', text: '공연을 하나 줄이고 저녁 식탁에 앉았다. 식탁에서 새 노래가 나왔다.', fx: { mental: 18, body: 12, relAll: 14, fansP: -6 }, log: '서른, 곁에 있는 사람들을 먼저 챙겼다' },
     ] },
-  forty: { id: 'forty', title: '마흔의 이력서', text: '방송국 대기실에서 신인이 자리를 양보했다. 고맙다고 하고 앉은 뒤에야 의미를 알았다. 앞으로 몇 번이나 더 설 수 있을까.',
+  forty: { id: 'forty', title: '마흔의 이력서', text: '공연장 대기실에서 신인이 자리를 양보했다. 고맙다고 하고 앉은 뒤에야 의미를 알았다. 앞으로 몇 번이나 더 설 수 있을까.',
     choices: [
       { label: '남은 힘을 전부 쏟아붓는다', text: '신인 옆자리에 다시 섰다. "앉아 있으면 못 일어나거든."', fx: { fansP: 18, buzz: 20, stage: 4, body: -14 }, log: '마흔, 남은 힘을 전부 쏟기로 했다' },
       { label: '오래 설 수 있게 줄인다', text: '공연을 절반으로 줄이고 아침에 걷기 시작했다. 목소리가 조금 돌아왔다.', fx: { body: 16, mental: 8, core: 5, fansP: -6 }, log: '마흔, 오래 서려고 공연을 줄였다' },
       { label: '다음 사람을 무대에 세운다', text: '내 공연의 첫 삼십 분을 신인에게 주었다. 무대 옆에서 보니 조명이 저렇게 뜨거운 줄 몰랐다.', fx: { mental: 13, charm: 6, core: 8 }, log: '마흔, 내 무대에 신인을 세웠다' },
     ] },
-  reunion: { id: 'reunion', tag: '그 뒤의 이야기', title: '모르는 번호', text: '"나야." 목소리가 늙어서 처음에는 못 알아들었다. {old}의 멤버다. "합주실 하나 잡았는데… 하루만 올래?" 전화 너머에서 조율하는 소리가 들린다.',
+  reunion: { id: 'reunion', tag: '그 뒤의 이야기', title: '모르는 번호', text: '"나야." 오랜만이라 처음에는 못 알아들었다. {old}의 멤버다. "합주실 하나 잡았는데… 하루만 올래?" 전화 너머에서 조율하는 소리가 들린다.',
     choices: [
-      { label: '악기를 들고 뛰어간다', text: '첫 곡에서 다들 같은 데를 틀렸다. 그때도 틀리던 데였다. 아무도 멈추지 않았다.', fx: { do: 'reunion', mental: 18 }, log: '옛 멤버들과 하루만 다시 모였다' },
+      { label: '겉옷을 걸치고 뛰어간다', text: '첫 곡에서 다들 같은 데를 틀렸다. 그때도 틀리던 데였다. 아무도 멈추지 않았다.', fx: { do: 'reunion', mental: 18 }, log: '옛 멤버들과 하루만 다시 모였다' },
       { label: '전화를 끊지 않고 듣기만 한다', text: '조율이 끝나고 첫 음이 나올 때까지 들었다. 그리고 "좋네"라고 했다.', fx: { mental: 6 }, log: '전화 너머로 옛 멤버들의 연주를 들었다' },
     ] },
   fifty: { id: 'fifty', title: '쉰, 헌정 앨범', text: '후배들이 내 노래를 하나씩 불러 앨범을 만들겠다고 한다. "저, 아직 살아 있는데요?" 전화기 너머에서 다들 당황한다.',
     choices: [
       { label: '몰래 코러스로 참여한다', text: '크레디트에 가명을 적었다. 제일 먼저 들킨 것도 그 트랙이었다.', fx: { mental: 13, fansP: 16, charm: 4, buzz: 14 }, log: '내 헌정 앨범에 몰래 참여했다' },
-      { label: '새 노래로 답장한다', text: '헌정 앨범이 나온 날 신곡을 냈다. 제목은 \'아직\'.', fx: { song: 16, core: 13, fansP: 10 }, log: '헌정 앨범에 신곡으로 답했다' },
+      { label: '새 노래로 답장한다', text: '헌정 앨범이 나온 날 신곡을 냈다. 제목은 \'아직\'.', fx: { song: 16, title: '아직', core: 13, fansP: 10 }, log: '헌정 앨범에 신곡으로 답했다' },
     ] },
   /* ----- 은퇴: 58세의 마지막 한 장 → 알리기 → 마지막 공연 → 대기실 → 월요일 → (전화) → 예순 ----- */
   r_page: { id: 'r_page', title: '마지막 한 장', text: '수첩의 공연 일정이 한 줄 남았다. 그 아래 칸에 무엇을 적으려다 펜을 내려놓았다. 이제는 신호를 기다리지 않아도 안다.',
     choices: [
       { label: '그 한 줄에 동그라미를 친다', text: '동그라미가 조금 떨렸다. 두 번 겹쳐 그렸다.', fx: { core: 6, do: 'retire', flag: 'till58' }, log: '쉰여덟, 마지막 공연 날짜에 동그라미를 쳤다' },
-      { label: '수첩을 덮고 기타 줄을 간다', text: '마지막에 쓸 줄이라고 생각하니 포장을 뜯는 데 오래 걸렸다.', fx: { mental: 6, do: 'retire', flag: 'till58' }, log: '쉰여덟, 마지막 공연에 쓸 줄을 갈았다' },
+      { label: '수첩을 덮고 연습실에 간다', text: '마지막 공연을 위한 연습이라고 생각하니 불을 켜는 데 오래 걸렸다.', fx: { mental: 6, do: 'retire', flag: 'till58' }, log: '쉰여덟, 마지막 공연을 위해 연습실에 갔다' },
     ] },
   r_tell: { id: 'r_tell', tag: '마지막 공연', title: '은퇴를 알리는 법', text: '은퇴한다는 말은 생각보다 짧다. 다섯 글자를 적는 데 일주일이 걸렸다.',
     choices: [
@@ -918,7 +910,7 @@ export const TURNING = {
       { label: '아이들을 가르친다', text: '작은 교실을 빌렸다. 높이를 바꿀 수 있는 의자부터 샀다.', fx: { flag: 'teach2', mental: 8 }, log: '작은 교실을 열었다' },
       { label: '음악과 상관없는 일을 찾아본다', text: '이력서의 경력 칸이 비어 보였다. 수십 년이 한 줄에 다 들어갔다.', fx: { mental: 5 }, log: '음악과 상관없는 일을 시작했다' },
     ] },
-  r_sixty: { id: 'r_sixty', tag: '그 뒤의 이야기', title: '예순, 어느 저녁', text: '장을 보고 돌아오는 길, 열린 창문에서 내 노래가 새어 나온다. 누군가 서툴게 치고 있다. 두 번째 코드가 틀렸다. 여섯 살 때처럼, 길 한가운데 멈춰 섰다.',
+  r_sixty: { id: 'r_sixty', tag: '그 뒤의 이야기', title: '예순, 어느 저녁', text: '장을 보고 돌아오는 길, 열린 창문에서 내 노래가 새어 나온다. 누군가 서툴게 치고 있다. 두 번째 코드가 틀렸다. 어릴 때처럼, 길 한가운데 멈춰 섰다.',
     choices: [
       { label: '끝날 때까지 듣는다', text: '아이스크림이 다 녹았다. 이제는 혼낼 사람도 없어서 한 곡을 더 들었다.', fx: { mental: 10 }, log: '창문에서 새어 나온 내 노래를 끝까지 들었다' },
       { label: '맞는 코드를 흥얼거린다', text: '연주가 멈췄다. 잠시 뒤, 두 번째 코드가 맞았다. 창문 쪽을 보지 않고 걸었다.', fx: { mental: 10 }, log: '창문 아래에서 맞는 코드를 흥얼거렸다' },
@@ -927,7 +919,7 @@ export const TURNING = {
   major: { id: 'major', early: 'major', age: [17, 45], when: [['fans', '>=', 6000]], title: '계약서, 열네 장', text: '큰 회의실, 큰 창문. 메이저 데뷔 제안이다. 노래 인세 1퍼센트, 곡의 방향은 "함께" 정한다고 쓰여 있다. 펜은 이미 놓여 있다.',
     choices: [
       { label: '서명한다', text: '이름을 쓰는 데 3초가 걸렸다. 여기까지 오는 데 걸린 시간을 세어 보다가 그만두었다.', fx: { flag: 'major', fansP: 45, buzz: 30, money: 300000, core: -10 }, log: '메이저 데뷔 계약서에 서명했다' },
-      { label: '우리 방식대로 가겠다고 한다', text: '엘리베이터에서 다리가 풀렸다. 밖에 나오니 하늘이 터무니없이 맑았다.', fx: { core: 22, mental: 6, buzz: 15 }, log: '메이저 제안을 거절했다' },
+      { label: '하던 방식대로 가겠다고 한다', text: '엘리베이터에서 다리가 풀렸다. 밖에 나오니 하늘이 터무니없이 맑았다.', fx: { core: 22, mental: 6, buzz: 15 }, log: '메이저 제안을 거절했다' },
     ] },
 };
 
@@ -971,7 +963,7 @@ export const SIGNALS = [
       { label: '아무에게도 말하지 않는다', text: '그 소리의 음은 라였다. 조율은 편해졌다고 농담을 하려다 말았다.', fx: { mental: -11, stage: 3, body: -6 } },
       bow('의사가 마지막 날짜를 물었다. 처음으로 소리 내어 대답했다.'),
     ] },
-  { id: 'l_hand', age: [46, 57], title: '말을 안 듣는 새끼손가락', text: '어떤 부분에서 새끼손가락이 늦는다. 하루에 두 시간을 더 연습해도 늦는다. 늦는 것은 손가락이 아니라 시간인지도 모른다.',
+  { id: 'l_hand', plays: true, age: [46, 57], title: '말을 안 듣는 새끼손가락', text: '어떤 부분에서 새끼손가락이 늦는다. 하루에 두 시간을 더 연습해도 늦는다. 늦는 것은 손가락이 아니라 시간인지도 모른다.',
     choices: [
       { label: '새끼손가락 없이 되는 편곡을 만든다', text: '음이 하나 줄었다. 빠진 음을 관객이 불러 주었다.', fx: { write: 5, core: 10, mental: 5 }, log: '새끼손가락 없이 치는 법을 만들었다' },
       { label: '그 부분을 후배에게 맡긴다', text: '옆에서 들으니 좋은 노래였다. 처음 알았다.', fx: { mental: 7, charm: 4, play: -4 } },
@@ -1006,7 +998,7 @@ export const HOW = {
   prime: '가장 높은 곳에서 손을 흔들었다. 사람들은 아직도 이유를 묻는다.',
   dissolve: '마지막 정산을 똑같이 나눴다. 동전 하나가 남아서, 아직도 누가 가질지 못 정했다.',
   hiatus: '해체라는 말은 아무도 하지 않았다. 단체 대화방은 지금도 그대로 있다.',
-  left: '다음 공연은 객석에서 봤다. 내 자리에 선 사람이, 나보다 잘 쳤다.',
+  left: '다음 공연은 객석에서 봤다. 내 자리에 선 사람이, 나보다 잘했다.',
   solo: '마지막 인사는 짧았다. 박수가 더 길었다.',
   name: '새 노래의 만든 사람 칸에는 처음 보는 이름이 적혀 있다. 팬들은 첫 소절에 알아챘다.',
   quiet: '은퇴 기사는 나지 않았다. 다음 공연을 기다리던 사람들이 천천히 알게 되었다.',

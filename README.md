@@ -23,7 +23,7 @@ npm start
 npm test
 ```
 
-컴퓨터가 1만 판을 대신 플레이해 오류와 결말의 비율을 확인합니다. 몇 분 걸립니다.
+컴퓨터가 1만 판을 대신 플레이해 오류와 결말의 비율을 확인합니다. 1분쯤 걸립니다.
 
 ## 코드
 
@@ -31,7 +31,8 @@ npm test
 
 - `src/engine.js`: 게임 규칙
 - `src/app.js`: 화면
-- `src/events.js`, `src/jpop.js`, `src/shows.js`: 사건과 공연의 글
+- `src/calendar.js`, `src/days.js`, `src/sparks.js`, `src/grown.js`, `src/posts.js`: 달력 화면, 고등학생과 어른의 이야기, 별스타그램 글
+- `src/events.js`, `src/family.js`, `src/jpop.js`, `src/shows.js`: 사건과 공연의 글
 - `docs/03-게임-설계-해설.md`: 규칙과 숫자 설명
 - `docs/04-코드-공부.md`: 코드를 처음부터 읽어 보는 글
 
