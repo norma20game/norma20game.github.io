@@ -218,6 +218,7 @@ export function takeRoad(s, route) {
   s.route = route;
   s.firstRoute ??= route;
   s.phase = 'form';
+  s.earned = 0; // 음악을 시작한 날부터 번 돈
   s.log.push({ t: when(s), text: route === 'band' ? '음악실 문을 열었다' : '업로드 버튼을 눌렀다' });
 }
 export function formBand(s, bandName, part, idx) {
@@ -258,6 +259,11 @@ function grow(s, k, amount) {
   }
   s[k] = clamp(s[k] + amount, 0, 100);
 }
+/** 들어온 돈은 통장에 넣고 '번 돈'에도 더한다. 나간 돈은 통장에서만 빠진다. 세기 전의 저장에는 earned가 없다 */
+function income(s, v) {
+  s.money += v;
+  if (v > 0 && s.earned != null) s.earned += v;
+}
 function apply(s, fx = {}) {
   const m = s.members.find((x) => x.name === s.target);
   for (const [k, v] of Object.entries(fx)) {
@@ -268,8 +274,9 @@ function apply(s, fx = {}) {
     else if (k === 'subsP') { if (v > 0) follow(s, s.subs * v / 100); else s.subs *= 1 + v / 100; }
     else if (k === 'clip') spread(s, oldClip(s, 0), v);
     else if (k === 'fansP') s.fans = Math.max(0, s.fans * (1 + (v > 0 ? v * 0.6 * reach(s) : v) / 100));
-    else if (k === 'money') s.money += v;
-    else if (k === 'moneyL') s.money += v * scale(s);
+    else if (k === 'money') income(s, v);
+    else if (k === 'moneyL') income(s, v * scale(s));
+    else if (k === 'lent') s.money += v * scale(s); // 빌리거나 악기를 판 돈은 번 돈이 아니다
     else if (k === 'rel' && m) m.rel = clamp(m.rel + v, 0, 100);
     else if (k === 'skill' && m) m.skill = clamp(m.skill + v, 0, 95);
     else if (k === 'relAll') s.members.forEach((x) => { x.rel = clamp(x.rel + v, 0, 100); });
@@ -356,7 +363,7 @@ function retire(s) {
 function lastShow(s, pull) {
   s.lastCrowd = Math.round(clamp(crowd(s, range(s, 0.9, 1.2)) * pull, venue(s).norma + 2, venue(s).cap));
   s.maxCrowd = Math.max(s.maxCrowd, s.lastCrowd);
-  s.money += Math.round(s.lastCrowd * venue(s).price * 0.5 / (1 + s.members.length) / 100) * 100;
+  income(s, Math.round(s.lastCrowd * venue(s).price * 0.5 / (1 + s.members.length) / 100) * 100);
   s.log.push({ t: when(s), text: `${venue(s).name}에서 마지막 공연. 관객 ${s.lastCrowd.toLocaleString('ko-KR')}명` });
 }
 /** 어떻게 내려왔는지 기억한다. 해체한 밴드에는 몇 년 뒤 전화가 올 수 있다 */
@@ -448,7 +455,7 @@ function doLive(s, r) {
   const sold = crowd(s, range(s, 0.75, 1.3));
   const each = sold < quota ? -(quota - sold) * v.price : (sold - quota) * v.price * 0.5;
   const mine = Math.round((each * 3) / people * (each > 0 ? by(s, 'pay') : 1) / 100) * 100;
-  s.money += mine;
+  income(s, mine);
   const newFans = sold * PACE.live * Math.pow(q / 50, 1.6) * reach(s) * ROUTE_GAIN[s.route];
   s.fans += newFans;
   s.maxCrowd = Math.max(s.maxCrowd, sold);
@@ -542,7 +549,7 @@ function upload(s, r, kind, k) {
   apply(s, fx); if (relAll) apply(s, { relAll }); if (w.fx) apply(s, w.fx);
   if (song != null) { s.songs[song].mv = true; s.money -= mvCost(s); }
   const gift = w.gift ? Math.round((3000 + s.fans * 1.5) / (1 + s.members.length) / 100) * 100 : 0;
-  s.money += gift;
+  income(s, gift);
   if (!s.uploads.length) s.log.push({ t: when(s), text: '채널에 첫 영상을 올렸다' });
   addUpload(s, kind, views, song);
   if (won && kind === 'short') s.log.push({ t: when(s), text: `15초짜리 영상이 퍼졌다. 조회 ${views.toLocaleString('ko-KR')}회` });
@@ -572,7 +579,7 @@ function runChannel(s, r) {
   s.subs *= TUBE.stay ** L;
   if (s.subs >= TUBE.adFrom) {
     const ad = Math.round(seen * TUBE.ad / (1 + s.members.length) / 100) * 100;
-    s.money += ad;
+    income(s, ad);
     if (!s.flags.ads) { s.flags.ads = true; r.lines.push('구독자가 천 명을 넘었다. 이제 영상에 광고가 붙는다.'); }
     if (ad >= 1000) r.ad = { views: seen, money: ad };
   }
@@ -750,7 +757,7 @@ export function act(s, picks, kind) {
       upload(s, r, videos(s, picks).some((v) => v.id === kind && (!v.off || (v.id === 'mv' && newSong(s) >= 0))) ? kind : 'daily', k);
     } else if (a === 'work') {
       const pay = (age(s) < 19 ? 90000 : 330000) * scale(s) * by(s, 'pay');
-      s.money += pay; s.body -= 9; s.mental -= 5;
+      income(s, pay); s.body -= 9; s.mental -= 5;
       r.lines.push(`${age(s) < 27 ? '편의점 야간 근무' : '낮에는 다른 일을 했다'}. ${pay.toLocaleString('ko-KR')}엔을 벌었다.`);
     } else if (a === 'rest') {
       const deep = by(s, 'rest') * (has(s, 'bed') ? 1.2 : 1);
@@ -768,7 +775,7 @@ export function act(s, picks, kind) {
   const royalty = s.songs.length ? s.fans * PACE.royalty * L * (s.route === 'band' ? 0.6 : 1) * (f.major ? 0.7 : 1) : 0;
   const side = ((f.teach ? 110000 : 0) + (f.owner ? 90000 : 0) + (f.producer && picks.includes('write') ? 260000 : 0)) * L;
   const passive = Math.round((royalty + side) / 100) * 100;
-  s.money += passive;
+  income(s, passive);
   if (passive >= 10000) r.lines.push(`${side ? '노래와 다른 일로' : '노래에서'} ${passive.toLocaleString('ko-KR')}엔이 들어왔다.`);
   s.body = clamp(s.body + 5, 0, bodyMax(s)); s.mental = clamp(s.mental + (has(s, 'house') ? 3 : 0), 0, 100);
   s.core = clamp(s.core - (s.route === 'band' ? 5 : 4), 0, 100);
@@ -853,7 +860,7 @@ function knownFaces(s, id) {
 }
 
 /** 선택지 밑에 적을 것. 무엇이 오르고 내리는지 [이름, 값]으로 준다. 도박이면 성공과 실패를 따로 준다 */
-const HINT = { fansP: 'fans', subsP: 'subs', clip: 'subs', moneyL: 'money', relAll: 'rel' };
+const HINT = { fansP: 'fans', subsP: 'subs', clip: 'subs', moneyL: 'money', lent: 'money', relAll: 'rel' };
 function hint(s, c) {
   const list = (fx = {}) => Object.entries(fx).filter(([k, v]) => typeof v === 'number' && k !== 'last')
     .map(([k, v]) => { const n = HINT[k] || k; return { label: n === 'core' ? coreLabel(s) : n === 'song' ? '새 곡' : n === 'buzz' ? '화제' : n === 'crowd' ? '객석' : LABEL[n], d: v }; });

@@ -10,6 +10,9 @@ const num = (n) => Math.round(n).toLocaleString('ko-KR');
 const yen = (n) => `${num(n)}엔`;
 /** 조회수와 구독자처럼 큰 수: 1만부터 '3.4만', '120만', '1.2억' */
 const big = (n) => (n >= 1e8 ? `${+(n / 1e8).toFixed(1)}억` : n >= 1e4 ? `${n < 1e5 ? Math.floor(n / 1e3) / 10 : num(Math.floor(n / 1e4))}만` : num(n));
+/** 결말의 번 돈: '3억 2,480만 엔'. 세기 전에 시작한 판은 알 수 없으니 통장에 남은 돈을 보여 준다 */
+const sum = (n) => (n < 1e4 ? yen(n) : `${[n >= 1e8 && `${num(Math.floor(n / 1e8))}억`, Math.floor(n % 1e8 / 1e4) && `${num(Math.floor(n % 1e8 / 1e4))}만`].filter(Boolean).join(' ')} 엔`);
+const earned = () => (s.earned == null ? ['통장에 남은 돈', yen(s.money)] : ['평생 번 돈', sum(s.earned)]);
 const cnt = (n, unit) => `${big(n)}${n >= 1e4 ? ' ' : ''}${unit}`;
 
 let s = load();
@@ -221,7 +224,7 @@ const views = {
     const o = s.other;
     return `<section class="screen stack">${top(`${e.age}세`)}${px('end')}
       <div class="ending"><p class="tag">${s.route === 'band' ? '밴드' : '솔로'}로 닿은 곳${s.retired ? `, ${s.retired}세에 마지막 무대` : ''}</p><h1>${e.name}</h1><p>${e.line}</p>${e.how ? `<p>${e.how}</p>` : ''}</div>
-      <div class="nums"><div><span>최대 관객</span><b>${num(s.maxCrowd)}명</b></div><div><span>전성기 팬</span><b>${num(s.peak || s.fans)}명</b></div><div><span>구독자</span><b>${num(s.subs)}명</b></div><div><span>노래</span><b>${s.songs.length}곡</b></div></div>
+      <div class="nums"><div><span>최대 관객</span><b>${num(s.maxCrowd)}명</b></div><div><span>전성기 팬</span><b>${num(s.peak || s.fans)}명</b></div><div><span>구독자</span><b>${num(s.subs)}명</b></div><div><span>노래</span><b>${s.songs.length}곡</b></div><div class="all"><span>${earned()[0]}</span><b>${earned()[1]}</b></div></div>
       ${songs.length ? `<div class="sheet"><h3>남긴 노래</h3><ol>${songs.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ol></div>` : ''}
       <button class="btn" data-do="image">결과 이미지 저장</button><button class="btn line" data-do="copy">결과 글 복사</button><p role="status" class="soft">${ui.msg || ''}</p>
       <h2>지나온 길</h2><ul class="years">${s.log.map((x) => `<li><span>${x.t}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>
@@ -327,7 +330,7 @@ const actions = {
   },
   copy: async () => {
     const e = s.ending;
-    const t = `[노르마 20장] ${s.act} (${s.route === 'band' ? '밴드' : '솔로'})\n결말: ${e.name}\n${s.retired ? `${s.retired}세에 은퇴` : `16~${e.age}세`}, 노래 ${s.songs.length}곡, 최대 관객 ${num(s.maxCrowd)}명, 구독자 ${num(s.subs)}명\n대표곡: ${G.bestSong(s)?.title || '없음'}\n다른 길을 골랐다면: ${s.other.ending.name}`;
+    const t = `[노르마 20장] ${s.act} (${s.route === 'band' ? '밴드' : '솔로'})\n결말: ${e.name}\n${s.retired ? `${s.retired}세에 은퇴` : `16~${e.age}세`}, 노래 ${s.songs.length}곡, 최대 관객 ${num(s.maxCrowd)}명, 구독자 ${num(s.subs)}명\n${earned().join(' ')}\n대표곡: ${G.bestSong(s)?.title || '없음'}\n다른 길을 골랐다면: ${s.other.ending.name}`;
     try { await navigator.clipboard.writeText(t); ui.msg = '복사했어요.'; } catch { ui.msg = '이 브라우저에서는 복사할 수 없어요.'; }
     render(true);
   },
@@ -348,10 +351,16 @@ app.addEventListener('submit', (ev) => {
 
 /** 결과 이미지. 공연장 색 바탕 위에 티켓 한 장을 그린다 */
 async function drawCard() {
-  const e = s.ending, spot = s.route === 'band' ? '#d92b35' : '#2257d3', BIG = '"Black Han Sans"', SANS = '"Pretendard Variable"', W = 960, L = 60, T = 60, H = 1230, CUT = 985;
-  await Promise.all([document.fonts.load(`40px ${BIG}`, `${e.name}${s.act}노르마20장`), document.fonts.load(`700 40px ${SANS}`, e.line + e.how + s.act)]).catch(() => {});
+  const e = s.ending, spot = s.route === 'band' ? '#d92b35' : '#2257d3', BIG = '"Black Han Sans"', SANS = '"Pretendard Variable"', W = 960, L = 60, T = 60, X = 110, COL = 300;
+  await Promise.all([document.fonts.load(`40px ${BIG}`, `${e.name}노르마20장0123456789,명곡억만엔`), ...[500, 700].map((w) => document.fonts.load(`${w} 40px ${SANS}`, `${e.line}${e.how || ''}${s.act}밴드솔로최대 관객전성기 팬노래구독자${earned()[0]}대표곡없음다른 길을 골랐다면${G.bestSong(s)?.title || ''}${s.other.ending.name}`))]).catch(() => {});
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = 1080; c.height = 1350;
+  // 문장이 몇 줄인지 먼저 세고, 그만큼 티켓을 아래로 늘린다
+  g.font = `500 34px ${SANS}, sans-serif`;
+  const wrap = (t) => t.split(' ').reduce((l, w) => { const more = `${l.at(-1)} ${w}`.trim(); if (g.measureText(more).width > 860) l.push(w); else l[l.length - 1] = more; return l; }, ['']);
+  const lines = [e.line, e.how].filter(Boolean).flatMap((t) => wrap(t).map((l, i) => [l, i === 0]));
+  let y = 850; const said = lines.map(([l, first], i) => [l, y += i === 0 ? 76 : first ? 62 : 48]);
+  const CUT = y + 66, H = CUT + 470 - T, END = T + H;
+  c.width = 1080; c.height = END + 60;
   const art = document.createElement('canvas'); await P.paint(art, { ...P.endScene(s), h: 200 });
   g.fillStyle = '#fff'; g.fillRect(L, T, W, H);
   g.imageSmoothingEnabled = false; g.drawImage(art, 96, 0, W, 600, L, T, W, 600);
@@ -360,22 +369,20 @@ async function drawCard() {
     do g.font = `${font === BIG ? 400 : weight} ${size}px ${font}, sans-serif`; while (g.measureText(t).width > max && (size -= 2) > 20);
     g.fillText(t, x, y);
   };
-  text(`${s.act}, ${s.route === 'band' ? '밴드' : '솔로'}`, 110, 725, 40, spot, SANS, 700);
-  text(e.name, 110, 820, 92, '#1c1a22', BIG);
-  text(e.line, 110, 880, 34, '#56525f'); if (e.how) text(e.how, 110, 930, 34, '#56525f');
-  const nums = [['최대 관객', `${num(s.maxCrowd)}명`], ['전성기 팬', `${num(s.peak || s.fans)}명`], ['구독자', `${num(s.subs)}명`], ['노래', `${s.songs.length}곡`]];
-  g.font = `400 46px ${BIG}, sans-serif`;
-  const wide = nums.map(([, v]) => g.measureText(v).width), fit = Math.min(1, 760 / wide.reduce((a, b) => a + b)), gap = (860 - wide.reduce((a, b) => a + b) * fit) / 3; // 숫자가 길면 넷을 같은 크기로 함께 줄인다
-  nums.reduce((x, [k, v], i) => { text(k, x, 1058, 28, '#56525f'); text(v, x, 1110, Math.floor(46 * fit), '#1c1a22', BIG, 400, 860); return x + wide[i] * fit + gap; }, 110);
-  text(`대표곡  ${G.bestSong(s)?.title || '없음'}`, 110, 1180, 32, '#1c1a22', SANS, 500, 620);
-  text(`다른 길을 골랐다면  ${s.other.ending.name}`, 110, 1228, 32, '#1c1a22', SANS, 500, 620);
+  text(`${s.act}, ${s.route === 'band' ? '밴드' : '솔로'}`, X, 742, 40, spot, SANS, 700);
+  text(e.name, X, 850, 92, '#1c1a22', BIG);
+  for (const [l, at] of said) text(l, X, at, 34, '#56525f');
+  const cell = (k, v, col, row, color = '#1c1a22', max = COL - 24) => { text(k, X + COL * col, CUT + 78 + row * 126, 28, '#56525f'); text(v, X + COL * col, CUT + 132 + row * 126, 48, color, BIG, 400, max); };
+  cell('최대 관객', `${num(s.maxCrowd)}명`, 0, 0); cell('전성기 팬', `${num(s.peak || s.fans)}명`, 1, 0); cell('노래', `${s.songs.length}곡`, 2, 0);
+  cell('구독자', `${num(s.subs)}명`, 0, 1); cell(...earned(), 1, 1, spot, 560);
+  [['대표곡', G.bestSong(s)?.title || '없음'], ['다른 길을 골랐다면', s.other.ending.name]].forEach(([k, v], i) => { text(k, X, CUT + 348 + i * 54, 28, '#56525f'); text(v, X + COL, CUT + 348 + i * 54, 32, '#1c1a22', SANS, 700, 330); });
   g.fillStyle = spot; // 바깥과 뜯는 자리를 바탕색으로 덮어 티켓 모양을 만든다
-  g.fillRect(0, 0, 1080, T); g.fillRect(0, T + H, 1080, 1350); g.fillRect(0, 0, L, 1350); g.fillRect(L + W, 0, 1080, 1350);
+  g.fillRect(0, 0, 1080, T); g.fillRect(0, END, 1080, 60); g.fillRect(0, 0, L, c.height); g.fillRect(L + W, 0, L, c.height);
   const hole = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   hole(L, CUT, 30); hole(L + W, CUT, 30);
-  for (let x = L + 20; x < L + W; x += 40) { hole(x, T, 11); hole(x, T + H, 11); }
+  for (let x = L + 20; x < L + W; x += 40) { hole(x, T, 11); hole(x, END, 11); }
   g.fillStyle = '#c9c5cf'; for (let x = L + 48; x < L + W - 48; x += 26) g.fillRect(x, CUT - 2, 14, 4);
-  g.save(); g.translate(870, 1202); g.rotate(-0.16); g.strokeStyle = spot; g.lineWidth = 6; g.strokeRect(-112, -52, 224, 104);
+  g.save(); g.translate(872, CUT + 364); g.rotate(-0.16); g.strokeStyle = spot; g.lineWidth = 6; g.strokeRect(-112, -52, 224, 104);
   g.textAlign = 'center'; text('노르마', 0, -6, 38, spot, BIG, 400, 200); text('20장', 0, 38, 38, spot, BIG, 400, 200); g.restore();
   const a = document.createElement('a');
   a.download = 'norma20.png'; a.href = c.toDataURL('image/png'); a.click();
