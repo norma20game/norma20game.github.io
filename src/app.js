@@ -249,6 +249,19 @@ function formSolo() {
     <div class="foot"><button class="btn" ${ui.weapon == null ? 'disabled' : ''}>${ui.weapon == null ? '하나를 골라 주세요' : '업로드'}</button></div></form>`;
 }
 
+/* ---------- 키패드 ---------- */
+/* 휴대폰 키패드가 뜨면 화면 높이가 줄어든다. 글을 쓰는 동안에는 줄어든 높이를 무시해서 아래 버튼을 제자리에 둔다 */
+let full = 0, wide = 0;
+function fit() {
+  const typing = document.activeElement?.matches('input'), turned = innerWidth !== wide; // 폭이 바뀌면 화면을 돌린 것이다
+  full = typing && !turned ? Math.max(full, innerHeight) : innerHeight;
+  wide = innerWidth;
+  document.documentElement.style.setProperty('--full', `${full}px`);
+  if (typing && innerHeight < full) document.activeElement.scrollIntoView({ block: 'nearest' }); // 쓰는 칸은 키패드에 가리지 않게 올린다
+}
+addEventListener('resize', fit);
+fit();
+
 /* ---------- 그리기와 입력 ---------- */
 function render(keep) {
   const v = screen === 'game' ? (s.phase === 'act' && ui.page) || s.phase : screen;
