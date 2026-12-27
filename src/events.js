@@ -7,6 +7,8 @@
 import { JPOP } from './jpop.js';
 import { FAMILY } from './family.js';
 import { SHOW_TURNS } from './shows.js';
+import { VOCA } from './voca.js';
+import { SAGAS } from './sagas.js';
 import { STAR_EVENTS } from './sns.js';
 import { STAR, WORLD_TURNS } from './world.js';
 
@@ -492,7 +494,7 @@ export const EVENTS = [
       { label: '그대로 둔다', text: '사흘 뒤, 모르는 사람이 그 아래에 "저도요"라고 적었다. 그날은 둘 다 그만두지 않았다.', fx: { mental: 7, core: 4, fansP: 3 }, log: '새벽 두 시에 쓴 글을 지우지 않았다' },
       { label: '노래로 만든다', text: '후렴은 그 한 줄 그대로다. 부르다 보니 묻는 말이 아니라 농담처럼 들렸다.', fx: { song: 10, core: 6, body: -4 }, log: '새벽 두 시에 쓴 글로 노래를 만들었다' },
     ] },
-  { id: 't_twin', when: [['fol', '>=', 2000]], title: '나와 똑같은 계정', text: '사진도 소개 글도 나와 같다. {act:이라}고 우기는 가짜 계정이다. 문제는 그쪽이 나보다 답장을 잘한다는 것이다.',
+  { id: 't_twin', not: ['masked'], when: [['fol', '>=', 2000]], title: '나와 똑같은 계정', text: '사진도 소개 글도 나와 같다. {act:이라}고 우기는 가짜 계정이다. 문제는 그쪽이 나보다 답장을 잘한다는 것이다.',
     choices: [
       { label: '신고한다', text: '본인인지 증명하라고 했다. 이름표를 들고 찍은 사진이 하필 올해 제일 잘 나왔다.', fx: { folP: 6, mental: -4 } },
       { label: '말투를 배운다', text: '"오늘도 와 줘서 고마워요!"를 따라 써 봤다. 이틀 만에 댓글이 달렸다. "오늘은 가짜 같아요."', fx: { charm: 6, fansP: 6, core: -6 }, log: '가짜 계정에게서 말투를 배웠다' },
@@ -544,10 +546,10 @@ export const EVENTS = [
       { label: '전주를 자르고 춤을 춘다', odds: { stat: 'charm', base: 20 }, win: { text: '하룻밤 사이 숫자가 뒤집혔다. 댓글은 대부분 춤 이야기였다.', fx: { fansP: 22, fans: 240, buzz: 20, core: -10 } }, lose: { text: '아무도 보지 않은 춤이 인터넷에 영원히 남았다.', fx: { mental: -8, core: -8, charm: 2 } } },
       { label: '22초를 지킨다', text: '"전주가 본체"라는 댓글 하나에 좋아요가 40개 달렸다.', fx: { core: 11, fans: 60 } },
     ] },
-  { id: 's_ghost', route: 'solo', age: [16, 24], when: [['fans', '<', 1500]], not: ['switched', 'face'], songs: 1, title: '얼굴을 보여 주세요', text: '"얼굴 공개하면 팬이 두 배는 될걸요." 틀린 말은 아닌 것 같다.',
+  { id: 's_ghost', route: 'solo', age: [16, 24], when: [['fans', '<', 1500]], not: ['switched', 'face', 'masked'], songs: 1, title: '얼굴을 보여 주세요', text: '"얼굴 공개하면 팬이 두 배는 될걸요." 틀린 말은 아닌 것 같다.',
     choices: [
-      { label: '공개한다', text: '팬은 늘었다. 노래보다 앞머리에 대한 댓글이 많아졌다.', fx: { fansP: 18, fans: 120, core: -8, mental: -5 } },
-      { label: '끝까지 숨긴다', text: '정체를 추측하는 글이 생겼다. 나는 어느새 서른둘의 치과의사였다.', fx: { core: 7, buzz: 9 } },
+      { label: '공개한다', text: '팬은 늘었다. 노래보다 앞머리에 대한 댓글이 많아졌다.', fx: { fansP: 18, fans: 120, core: -8, mental: -5, flag: 'face' } },
+      { label: '끝까지 숨긴다', text: '정체를 추측하는 글이 생겼다. 나는 어느새 서른둘의 치과의사였다.', fx: { core: 7, buzz: 9, flag: 'masked' }, log: '얼굴을 숨기고 활동하기로 했다' },
     ] },
   { id: 's_producer', route: 'solo', when: [['fans', '>=', 400]], title: '유명한 귀', text: '이름난 프로듀서가 데모를 들었다. "목소리는 남기고, 나머지는 다 바꿔 봅시다."',
     choices: [
@@ -671,7 +673,7 @@ export const EVENTS = [
       { label: '"그 코드, 훔쳐도 될까요?"라고 댓글을 단다', text: '아이는 사흘 동안 아무 말도 못 했다. 다음 공연부터 나는 틀린 코드로 친다.', fx: { write: 4, fansP: 6, charm: 3, mental: 8 }, log: '모르는 아이에게서 코드를 훔쳤다' },
       { label: '아무 말 없이 여러 번 본다', text: '조회수 40 중에 스물두 번이 나였다.', fx: { mental: 11, core: 5 } },
     ] },
-  { id: 'l_critic', age: [34, 55], when: [['fans', '>=', 2000]], title: '"한때 좋아했던"', text: '기사 제목. "한때 좋아했던 음악가들의 지금." 사진 속 나는 하필 하품을 하고 있다.',
+  { id: 'l_critic', not: ['masked'], age: [34, 55], when: [['fans', '>=', 2000]], title: '"한때 좋아했던"', text: '기사 제목. "한때 좋아했던 음악가들의 지금." 사진 속 나는 하필 하품을 하고 있다.',
     choices: [
       { label: '그 제목을 노래로 만든다', text: '\'한때 좋아했던\'은 발표하자마자 기사가 났다. 이번에는 사진이 잘 나왔다.', fx: { song: 12, title: '한때 좋아했던', fansP: 8, core: 7 }, log: '나를 비꼰 기사 제목으로 노래를 만들었다' },
       { label: '하루 종일 댓글을 읽는다', text: '"아직 활동해요?"에 "네"라고 쓰고 지웠다.', fx: { mental: -11, write: 3 } },
@@ -780,6 +782,8 @@ export const EVENTS = [
   ...FAMILY,
   ...STAR,
   ...STAR_EVENTS,
+  ...VOCA, // 합성 목소리로 시작한 솔로
+  ...SAGAS, // 몇 해에 걸쳐 이어지는 이야기
 ];
 
 /* 인생의 갈림길. 조건을 채우면 일반 사건보다 먼저 온다. */

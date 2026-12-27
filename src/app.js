@@ -287,7 +287,7 @@ function formBand() {
 }
 function formSolo() {
   return `<form class="screen stack" data-form="solo"><h2 class="lead">어떻게 시작할까?</h2>
-    <div class="cards">${G.WEAPONS.map((w, i) => `<button type="button" data-do="weapon" data-i="${i}" aria-pressed="${ui.weapon === i}">${small('thumb', ['write', 'street', 'cover'][i])}<span><b>${w.name}</b><small>${w.desc}</small></span></button>`).join('')}</div>
+    <div class="cards">${G.WEAPONS.map((w, i) => `<button type="button" data-do="weapon" data-i="${i}" aria-pressed="${ui.weapon === i}">${small('thumb', ['write', 'street', 'cover', 'stream'][i])}<span><b>${w.name}</b><small>${w.desc}</small></span></button>`).join('')}</div>
     <label class="field">활동명<input type="text" name="act" maxlength="14" autocomplete="off" placeholder="비워 두면 본명 (${esc(s.name)})" value="${esc(ui.act || '')}"></label>
     <div class="foot"><button class="btn" ${ui.weapon == null ? 'disabled' : ''}>${ui.weapon == null ? '하나를 골라 주세요' : '업로드'}</button></div></form>`;
 }

@@ -1,6 +1,7 @@
 // 게임 규칙. 화면(DOM)을 전혀 모르므로 Node에서도 그대로 돌아간다.
 // 상태는 모두 JSON으로 저장 가능한 값이고, 난수도 상태 안의 시드로 굴린다.
 import { EVENTS, TURNING, HOMES, NATURES, CHILDHOOD, SIGNALS, LAST_SHOW, HOW } from './events.js';
+import { voiceOf, quiet, singerName, wayOf, ours, VOCA_LINE, SAME, SELF_ONLY, VOCAL, LAST_TEXTS } from './voca.js';
 import { SHOWS, SHOW_SCENES, SHOW_MIDDLE, NIGHTS } from './shows.js';
 import { LESSONS, GEAR, SPLURGE } from './shop.js';
 import { WORLD } from './world.js';
@@ -79,6 +80,7 @@ export const WEAPONS = [
   { id: 'room', name: '방구석 녹음', desc: '새벽마다 혼자 곡을 쌓는다', fx: { write: 8 } },
   { id: 'street', name: '역 앞 버스킹', desc: '모르는 사람 앞에서 노래한다', fx: { stage: 8 } },
   { id: 'cover', name: '커버 영상', desc: '남의 노래로 먼저 알려진다', fx: { charm: 4, fans: 120, subs: 300, core: -8 } },
+  { id: 'voca', name: '합성 목소리', desc: '내가 만든 노래를 컴퓨터 속 가수가 부른다', fx: { write: 8, subs: 250, stage: -4, flag: 'voca' } },
 ];
 const TITLE_A = ['막차', '비상계단', '여름의', '새벽 4시', '파란', '두 번째', '편의점', '옥상', '졸업하지 못한', '무음의'];
 const TITLE_B = ['고백', '신호등', '블루', '안테나', '궤도', '거짓말', '우산', '불꽃', '답장', '메트로놈'];
@@ -121,7 +123,7 @@ export function josa(word, kind) {
 function fill(s, text) {
   const best = bestSong(s), clip = oldClip(s, 0);
   const dict = { clip: clip ? uploadTitle(s, clip).replaceAll("'", '') : '첫 영상', me: s.name, act: s.act || s.name, m: s.target || '멤버', o: s.other || '멤버', song: best ? best.title : '제목 없는 데모', old: s.oldBand || '옛 밴드',
-    star: starOf(s.liked?.at(-1))?.who || '어느 가수', who: s.love?.name || LOVES[0], love: s.love?.from || '의자를 접어 주던', venue: venue(s).name, crowd: comma(s.lastCrowd || 0), quota: s.route ? norma(s) : 0, we: s.route === 'solo' ? '나' : '우리' };
+    v: singerName(s), star: starOf(s.liked?.at(-1))?.who || '어느 가수', who: s.love?.name || LOVES[0], love: s.love?.from || '의자를 접어 주던', venue: venue(s).name, crowd: comma(s.lastCrowd || 0), quota: s.route ? norma(s) : 0, we: s.route === 'solo' ? '나' : '우리' };
   return text.replace('{place}', LAST_SHOW[VENUES.indexOf(venue(s))]).replace(/\{(\w+)(?::([가-힣]+))?\}/g, (_, k, j) => (j === '이' && dict[k] === '나' ? '내가' : j ? josa(dict[k], j) : dict[k]));
 }
 export const bestSong = (s) => s.songs.reduce((a, b) => (!a || b.q > a.q ? b : a), null);
@@ -270,6 +272,7 @@ export function formSolo(s, stageName, i) {
   s.core = 62;
   apply(s, WEAPONS[i].fx);
   addUpload(s, s.weapon === 'cover' ? 'cover' : 'first', Math.round(range(s, 30, 80))); // 갈림길에서 누른 그 업로드
+  if (s.weapon === 'voca') s.uploads.at(-1).title = '미라이네 하쿠가 부른 첫 노래';
   chatter(s, {});
   delete s.applicants;
   s.phase = 'act';
@@ -315,6 +318,8 @@ function apply(s, fx = {}) {
     else if (k === 'skill' && m) m.skill = clamp(m.skill + v, 0, 95);
     else if (k === 'relAll') s.members.forEach((x) => { x.rel = clamp(x.rel + v, 0, 100); });
     else if (k === 'flag') { s.flags[v] = true; (s.since ||= {})[v] = s.turn; }
+    else if (k === 'off') { delete s.flags[v]; delete s.since?.[v]; }
+    else if (k === 'saga' && m) { s.hero = m.name; for (const f of [v, 'soloask']) { s.flags[f] = true; (s.since ||= {})[f] = s.turn; } } // 이 멤버의 이야기가 몇 해 동안 이어진다
     else if (k === 'wed' && m) m.wed = s.turn;
     else if (k === 'song') addSong(s, v);
     else if (k === 'title') nameSong(s, s.songs.length - 1, v); // 글에서 이미 제목이 정해진 곡
@@ -349,6 +354,7 @@ function special(s, what) {
     s.act = '이름 없는 밴드';
     s.core = 55;
     s.flags.switched = true;
+    if (s.flags.masked) { delete s.flags.masked; s.flags.face = true; } // 밴드에서는 얼굴을 보이고 활동한다
     s.switchedAt = s.turn;
     s.askAct = true; // 이름은 곧바로 직접 정한다
     s.log.push({ t: when(s), text: `밴드 '${s.act}' 결성` });
@@ -377,9 +383,9 @@ function special(s, what) {
 /** 공연 한 번을 장면으로 줄 세운다. 첫 곡 → 중간 장면 둘 → 앙코르. 마지막 곡은 앙코르에 나갈 때만 붙는다 */
 function openShow(s, kind) {
   const show = SHOWS[kind], can = SHOW_MIDDLE.filter((e) => (!e.at || e.at.includes(kind)) && fits(s, e));
-  const own = can.filter((e) => e.at?.length === 1), rest = can.filter((e) => !own.includes(e)); // 이 공연에만 있는 장면은 꼭 나온다
+  const own = can.filter((e) => e.at?.length === 1 || e.must), rest = can.filter((e) => !own.includes(e)); // 이 공연에만 있는 장면은 꼭 나온다
   const fresh = [...sample(s, rest.filter((e) => !s.seen.includes(e.id)), 2), ...sample(s, rest, 2)]; // 다른 공연에서 못 본 장면이 먼저다
-  const middle = [...new Set([...own, ...fresh])].slice(0, WORLD[kind] ? 3 : 2).sort((a, b) => !!a.late - !!b.late); // late는 앙코르 바로 앞에 온다
+  const middle = [...new Set([...own, ...fresh])].slice(0, WORLD[kind] ? 3 : 2).sort((a, b) => (+a.late || 0) - (+b.late || 0)); // late는 앙코르 바로 앞에 온다
   const people = show.crowd || Math.round(clamp(crowd(s, 1.3), 20, venue(s).cap));
   s.show = { kind, crowd: people, heat: Math.round(8 + s.stage * 0.15) + (has(s, 'drone') ? 8 : 0), small: people < 8000 };
   s.maxCrowd = Math.max(s.maxCrowd, people);
@@ -510,7 +516,7 @@ const ROUTE_GAIN = { band: 1.12, solo: 0.9 }; // 두 길의 난이도를 맞추�
 
 const crowd = (s, luck) => { // 공연에 올 사람 수. luck은 그날의 운(0.75~1.3)
   const friends = (age(s) < 19 ? 6 : 3) + s.members.length * 3;
-  return Math.round(clamp((friends + s.fans * COME) * luck + s.buzz * 0.08 + early(s), 1, venue(s).cap));
+  return Math.round(clamp((friends + s.fans * COME * wayOf(s).come) * luck + s.buzz * 0.08 + early(s), 1, venue(s).cap));
 };
 /** 지금 공연하면 팔릴 표의 [가장 적은 수, 가장 많은 수] */
 export const forecast = (s) => [crowd(s, 0.75), crowd(s, 1.3)];
@@ -569,7 +575,7 @@ function spread(s, u, times) {
 }
 function addUpload(s, kind, views, song = null) {
   const v = VIDEOS[kind], used = s.uploads.map((u) => u.title), all = (s.route === 'solo' && v.soloTitle) || v.title || [];
-  const left = all.filter((t) => !used.includes(t)), title = song != null ? null : pick(s, left.length ? left : all);
+  const fit = quiet(s) ? all.filter((t) => !VOCAL.test(t)) : all, left = fit.filter((t) => !used.includes(t)), title = song != null ? null : pick(s, left.length ? left : fit);
   const n = used.filter((t) => t === title || t?.startsWith(`${title} (`)).length;
   s.uploads.push({ kind, song, title: title && (n ? `${title} (${n + 1})` : title), t: when(s), turn: s.turn, views, now: views * v.tail });
   s.views += views;
@@ -607,7 +613,7 @@ function hear(s, fans) {
   s.found = (s.found || 0) + fans * TUBE.follow;
   s.fol += fans * FOLLOW.fan * (1 + s.buzz / 200) * (s.members.some((m) => m.trait === 'poster') ? 1.25 : 1) / (1 + s.fol / FOLLOW.wall);
 }
-function follow(s, n) { s.subs += n / (1 + s.subs / TUBE.wall); }
+function follow(s, n) { s.subs += n * wayOf(s).sub / (1 + s.subs / TUBE.wall); }
 /** 영상 하나를 올린다. 조회수가 구독자를 부르고, 화제성과 영상의 종류가 팬을 부른다 */
 function upload(s, r, kind, k) {
   const v = VIDEOS[kind], won = v.odds ? rnd(s) * 100 < chance(s, v.odds) : null, w = won ? v.win : {};
@@ -632,7 +638,7 @@ function upload(s, r, kind, k) {
   if (won != null) s.uploads.at(-1).won = won;
   const talk = chatter(s, r, regularTalk(s)).slice(0, 3);
   r.video = { at: s.uploads.length - 1, kind, views, subs: Math.round(s.subs - before), won, gift, talk };
-  r.lines.push((won && v.winLine) || v.line);
+  r.lines.push(kind === 'cover' && quiet(s) ? fill(s, '남의 노래를 {v:이} 불렀다. 다들 내 노래보다 좋아했다.') : (won && v.winLine) || v.line);
 }
 /** 올려 둔 영상들은 다음 해에도 조금씩 재생된다. 광고 수익과 기념패도 여기서 센다 */
 function runChannel(s, r) {
@@ -690,7 +696,7 @@ function chatter(s, r, known) {
   const t = { rng: s.seed ^ ((at + 1) * 104729) }, before = s.uploads.slice(0, at).flatMap((x) => x.says || []);
   const told = new Set(before.map((c) => c.text)), near = new Set(s.uploads.slice(-3, -1).flatMap((x) => (x.says || []).map((c) => c.text))), names = new Set(before.slice(-90).map((c) => c.who)), out = [];
   const add = (pool = [], again) => { // 이 판에서 아직 나오지 않은 글만 고른다. 다 나왔고 채울 글도 없을 때만 다시 쓴다
-    const ok = pool.filter((x) => (x[0] !== '@' || s.route === 'band') && (at || !x.startsWith('예전')) && !out.includes(x.replace('@', '')) && !near.has(x.replace('@', ''))).map((x) => x.replace('@', '')), left = ok.filter((x) => !told.has(x));
+    const ok = pool.filter((x) => (!quiet(s) || !VOCAL.test(x)) && (x[0] !== '@' || s.route === 'band') && (at || !x.startsWith('예전')) && !out.includes(x.replace('@', '')) && !near.has(x.replace('@', ''))).map((x) => x.replace('@', '')), left = ok.filter((x) => !told.has(x));
     if (left.length || (again && ok.length)) out.push(pick(t, left.length ? left : ok));
   };
   const size = Math.min(6, 2 + Math.floor(u.views / 40)) - (known ? 1 : 0), title = BY_TITLE[u.title?.replace(/ \(\d+\)$/, '')];
@@ -755,7 +761,7 @@ function topics(s, r) {
 /** 타임라인 글 세 개를 고르고 화제성을 움직인다. 이름을 아는 구독자가 있으면 가끔 한마디 한다 */
 function whisper(s, r) {
   const about = topics(s, r), handles = sample(s, HANDLES, 3);
-  const fresh = (list) => { const ok = list.filter((t) => (s.route === 'band' || t[0] !== '@') && (s.songs.length > 1 || !/지난 곡|옛날 노래|다음 곡/.test(t)) && (s.uploads.length || !/예전 영상/.test(t))), left = ok.filter((t) => !s.told.includes(t)); return left.length ? pick(s, left) : ok.sort((a, b) => s.told.lastIndexOf(a) - s.told.lastIndexOf(b))[0]; }; // 다 나왔으면 가장 오래전에 나온 글
+  const fresh = (list) => { const ok = list.filter((t) => (!quiet(s) || !VOCAL.test(t)) && (s.route === 'band' || t[0] !== '@') && (s.songs.length > 1 || !/지난 곡|옛날 노래|다음 곡/.test(t)) && (s.uploads.length || !/예전 영상/.test(t))), left = ok.filter((t) => !s.told.includes(t)); return left.length ? pick(s, left) : ok.sort((a, b) => s.told.lastIndexOf(a) - s.told.lastIndexOf(b))[0]; }; // 다 나왔으면 가장 오래전에 나온 글
   const posts = [SAY[about[0]].posts, SAY[about[1] || about[0]].posts, CHAT[age(s) >= 42 && rnd(s) < 0.5 ? 'late' : s.fans >= 20000 ? 'big' : 'small']].map((list, i) => {
     const text = fresh(list);
     s.told = [...s.told, text].slice(-60); // 최근에 나온 글은 다시 나오지 않게 기억한다
@@ -928,7 +934,8 @@ export const teen = (s) => s.turn < 6;
 export const unit = (s) => (teen(s) ? '일' : s.turn < 34 ? '주' : '달');
 const times = (s) => (teen(s) ? '번' : unit(s));
 /** 이 사람의 나이에 맞는 이야기인가. age가 없는 이야기는 고등학생의 것이다 */
-const suited = (s, x) => (teen(s) ? !x.age : !!x.age && age(s) >= x.age[0] && age(s) <= x.age[1]);
+const muted = (s, id) => (s.weapon === 'voca' && SAME.has(id)) || (quiet(s) && SELF_ONLY.has(id)); // 이 길에 맞지 않는 일
+const suited = (s, x) => !muted(s, x.id) && !(x.t && quiet(s) && VOCAL.test(x.t)) && (teen(s) ? !x.age : !!x.age && age(s) >= x.age[0] && age(s) <= x.age[1]);
 /** 활동 두 개를 고른 뒤 달력을 보낸다. 투어와 돔의 해에는 라이브가 꼭 들어간다 */
 export function spend(s, picks, kind) {
   if (s.big && !picks.includes('live')) picks = ['live', picks[0]];
@@ -1072,7 +1079,7 @@ export function dayStop(s) {
   if (t.kind === 'show') { const rest = norma(s) - (s.days.sold ?? 0), text = SHOWDAY[s.turn % SHOWDAY.length][rest > 0 ? 1 : 0]; return { at: ['stage', '*'], title: venue(s).name, text: text.replaceAll('{sold}', s.days.sold ?? 0).replaceAll('{rest}', rest).replaceAll('{quota}', norma(s)), choices: [] }; }
   if (t.kind === 'late') {
     const e = LASTWEEKS[s.route][t.n];
-    return { ...e, text: crewOf(s, fill(s, e.text.replaceAll('{sold}', t.sold))), choices: LASTPICKS.map((c, i) => ({ ...c, add: [c.add[0] === '연습' && s.route === 'band' ? '합주' : c.add[0], c.add[1]], text: crewOf(s, fill(s, e.texts[i])) })) };
+    return { ...e, text: crewOf(s, fill(s, e.text.replaceAll('{sold}', t.sold))), choices: LASTPICKS.map((c, i) => ({ ...c, add: [c.add[0] === '연습' && s.route === 'band' ? '합주' : c.add[0], c.add[1]], text: crewOf(s, fill(s, i === 1 && quiet(s) ? LAST_TEXTS[t.n] : e.texts[i])) })) };
   }
   if (t.kind === 'post') {
     const mine = (i) => t.pick === i; // 고른 글만 올린 그대로, 결과에 맞는 답글과 함께
@@ -1088,7 +1095,7 @@ export function dayStop(s) {
     return { at: e.at, title: say(e.title), text: say(e.text || ''), ...talk(e.chat, t.said || [], name, say),
       choices: sparkChoices(s, e).map((c, i) => ({ ...c, ...(c.add?.[0] === '연습' && s.route === 'band' && { add: ['합주', c.add[1]] }), label: say(c.label), text: c.odds ? (t.pick === i ? say(c[t.won ? 'win' : 'lose'].text) : '') : c.who ? crewOf(s, fill({ ...s, target: c.who }, c.text)) : say(c.text) })) };
   }
-  const top = STORIES.find((x) => x.id === t.id), e = t.branch == null ? top : top.choices[t.branch].later;
+  const top = ours(s, STORIES.find((x) => x.id === t.id)), e = t.branch == null ? top : top.choices[t.branch].later;
   return { at: e.at, ...(e !== top && { ago: `전에 '${crewOf(s, fill(s, top.choices[t.branch].label))}'를 골랐다` }), title: fill(s, e.title), text: crewOf(s, fill(s, e.text)), choices: e.choices.map((c, i) => ({ ...c, label: crewOf(s, fill(s, c.label)), text: c.odds ? (t.pick === i ? crewOf(s, fill(s, c[t.won ? 'win' : 'lose'].text)) : '') : crewOf(s, fill(s, c.text)) })) };
 }
 /** 메시지를 내가 답할 차례까지 펼친다. said는 지금까지 고른 답장의 번호, ask는 지금 고를 수 있는 답장이다 */
@@ -1111,7 +1118,7 @@ const plays = (m) => m.part !== '보컬', suits = (m, n) => (!n.trait || m.trait
 /** 돌발 사건(sparks.js)을 연다. 조건에 맞고 아직 나오지 않은 것 중에서 고른다 */
 function openSpark(s) {
   const d = s.days, m = daysOf(s)[Math.min(d.day, daysOf(s).length - 1)].m, seen = (s.sparks ||= []);
-  const pool = SPARKS.filter(({ id, route, age, need: n = {} }) => suited(s, { age }) && !seen.includes(id) && (!route || route === s.route) && (route !== 'band' || s.members.length) && (!(n.trait || n.single) || s.members.some((x) => suits(x, n))) && (!n.off || !d.picks.includes(n.off))
+  const pool = SPARKS.filter(({ id, route, age, need: n = {} }) => suited(s, { id, age }) && !seen.includes(id) && (!route || route === s.route) && (route !== 'band' || s.members.length) && (!(n.trait || n.single) || s.members.some((x) => suits(x, n))) && (!n.off || !d.picks.includes(n.off))
     && (!n.m || n.m.includes(m)) && (!n.live || movable(s) >= 0) && (!n.room || (d.last - d.day > n.room && !d.wait)) && (!n.two || s.members.length > 1));
   if (!pool.length) return false;
   const own = pool.filter((x) => x.need?.trait), e = pick(s, own.length && rnd(s) < 0.4 ? own : pool), who = s.members.filter((x) => suits(x, e.need || {}));
@@ -1125,7 +1132,7 @@ function openSpark(s) {
 function openPost(s) {
   const d = s.days, kinds = [d.lives.some((i) => i > d.day) ? 'notice' : 'demo', 'photo', 'heart'];
   s.target = s.members.length ? pick(s, s.members).name : null;
-  const list = kinds.map((k) => { const pool = POSTS.map((p, n) => n).filter((n) => !POSTS[n][teen(s) ? 'grown' : 'teen'] && POSTS[n].k === k && (!POSTS[n].r || POSTS[n].r === s.route) && !s.wrote.some((w) => w.n === n)); return pool.length ? pick(s, pool) : -1; }).filter((n) => n >= 0);
+  const list = kinds.map((k) => { const pool = POSTS.map((p, n) => n).filter((n) => (!quiet(s) || !VOCAL.test(POSTS[n].t + POSTS[n].a)) && !POSTS[n][teen(s) ? 'grown' : 'teen'] && POSTS[n].k === k && (!POSTS[n].r || POSTS[n].r === s.route) && !s.wrote.some((w) => w.n === n)); return pool.length ? pick(s, pool) : -1; }).filter((n) => n >= 0);
   if (list.length < 2) return false;
   d.stop = { kind: 'post', list, who: pick(s, HANDLES), pick: null };
   return true;
@@ -1289,7 +1296,7 @@ export function glance(s) {
 const CMP = { '>=': (a, b) => a >= b, '<': (a, b) => a < b };
 /** 그 일이 있고 나서 몇 년이 지났는가. 때를 적기 전의 저장이면 6년으로 친다 */
 const passed = (s, k) => (s.since?.[k] == null ? 6 : exactAge(s) - exactAge({ turn: s.since[k] }));
-const singer = (s) => s.route === 'solo' || s.part === '보컬';
+const singer = (s) => (s.route === 'solo' && !quiet(s)) || s.part === '보컬';
 const mates = (s, e) => s.members.filter((m) => (e.mate === 'wed' ? m.wed != null && exactAge(s) - exactAge({ turn: m.wed }) >= 1 : m.wed == null));
 /** 일반 사건 하나를 고른다. 만남, 결혼, 아이처럼 인생의 큰일은 때가 되면 먼저 온다 */
 function drawEvent(s) {
@@ -1297,7 +1304,7 @@ function drawEvent(s) {
   const e = life[0] || (rest.length ? pick(s, rest) : null);
   if (!e) return [];
   if (e.meet) s.love = { name: pick(s, LOVES.filter((x) => x !== s.name && x !== s.love?.name)), from: e.meet };
-  return [{ id: e.id, big: !!e.life, target: e.mate ? pick(s, mates(s, e)).name : null }];
+  return [{ id: e.id, big: !!e.life, target: e.hero ? s.hero : e.mate ? pick(s, mates(s, e)).name : null }];
 }
 /** 지금 함께하는 사람을 한 줄로 */
 export function family(s) {
@@ -1307,6 +1314,7 @@ export function family(s) {
   return (f.married ? `${josa(who, '과')} 결혼${year('married')}.` : f.engaged ? `${josa(who, '과')} 결혼을 준비하고 있다.` : f.partner ? `${josa(who, '과')} 같이 산다.` : `${josa(who, '과')} 사귄다.`) + kid;
 }
 function fits(s, e) {
+  if (muted(s, e.id)) return false;
   if (e.route && e.route !== s.route) return false;
   if (e.age && (age(s) < e.age[0] || age(s) > e.age[1])) return false;
   if (e.flag && !s.flags[e.flag]) return false;
@@ -1317,6 +1325,7 @@ function fits(s, e) {
   if (e.gap && passed(s, e.gap[0]) < e.gap[1]) return false;
   if (e.till && passed(s, e.till[0]) > e.till[1]) return false;
   if (e.mate && !mates(s, e).length) return false;
+  if (e.hero) { const m = s.members.find((x) => x.name === s.hero); if (!m || (e.bond && !CMP[e.bond[1]](m.rel, e.bond[0]))) return false; }
   if (e.years) { const y = exactAge(s) - exactAge({ turn: s.switchedAt || 0 }); if (y < e.years[0] || y > e.years[1]) return false; } // 지금 이름으로 활동한 햇수
   if (e.after && !s.seen.includes(e.after)) return false; // 어린 시절에 그 장면을 지나온 사람에게만
   if (e.songs && s.songs.length < e.songs) return false;
@@ -1377,7 +1386,8 @@ function knownFaces(s, id) {
 const HINT = { folP: 'fol', fansP: 'fans', subsP: 'subs', clip: 'subs', moneyL: 'money', lent: 'money', relAll: 'rel' };
 function hint(s, c) {
   const list = (fx = {}) => Object.entries(fx).filter(([k, v]) => typeof v === 'number' && k !== 'last' && (s.members.length || !k.startsWith('rel')))
-    .map(([k, v]) => { const n = HINT[k] || k; return { label: n === 'core' ? coreLabel(s) : n === 'song' ? '새 곡' : n === 'buzz' ? '화제' : n === 'crowd' ? '객석' : LABEL[n], d: v }; });
+    .map(([k, v]) => { const n = HINT[k] || k; return { label: n === 'core' ? coreLabel(s) : n === 'song' ? '새 곡' : n === 'buzz' ? '화제' : n === 'crowd' ? '객석' : LABEL[n], d: v }; })
+    .filter((x, i, all) => all.findIndex((y) => y.label === x.label && y.d > 0 === x.d > 0) === i); // 같은 이름은 한 번만 적는다
   return c.odds ? { win: list(c.win.fx), lose: list(c.lose.fx) } : { sure: list(c.fx) };
 }
 /** 공연을 시작하기 전, 할지 말지 묻고 있는가. ask가 있는 사건은 이 물음이 먼저 나온다 */
@@ -1389,7 +1399,7 @@ export const eventPic = (s) => {
   return s.phase !== 'outcome' ? a.at : a.no.at || (a.at === 'ask' ? 'askroom' : a.at);
 };
 export function currentEvent(s) {
-  const q = s.queue[0], e = findEvent(q.id), a = asking(s);
+  const q = s.queue[0], e = ours(s, findEvent(q.id)), a = asking(s);
   if (a) return {
     id: e.id, ask: true, big: !!q.big, tag: e.tag || '공연 제안', title: fill(s, a.title), text: fill(s, a.text),
     choices: [{ label: fill(s, a.yes), odds: null, hint: { sure: [] } }, { label: fill(s, a.no.label), odds: null, hint: hint(s, a.no) }],
@@ -1429,7 +1439,7 @@ export function next(s) {
   s.phase = 'act';
 }
 export function choose(s, i) {
-  const q = s.queue[0], e = findEvent(q.id), a = asking(s);
+  const q = s.queue[0], e = ours(s, findEvent(q.id)), a = asking(s);
   if (a && i === 0) { q.asked = true; return; } // 하기로 했으면 곧바로 본 장면이 이어진다
   const c = a ? a.no : e.choices[i], before = snap(s);
   if (!s.seen.includes(e.id)) s.seen.push(e.id);
@@ -1479,7 +1489,13 @@ function tell(s) {
   else if (id === 'dome' && (s.flags.world1 || s.flags.world2 || s.flags.world3)) e.line = '표 스무 장을 못 팔던 사람이, 돔을 채우고 바다 건너로 월드 투어까지 다녀왔다.';
   if (id === 'indie' && s.log.some((x) => x.text.startsWith('메이저 데뷔'))) e.line = '메이저 음반사를 나온 뒤, 인디로 활동하며 많은 팬과 함께했다.';
   if (id === 'screen' && s.subs >= 1000000) e.line = e.line.replace('수십만', '백만');
+  if (s.route === 'solo' && (s.flags.masked || quiet(s)) && id === 'screen') e.line = e.line.replace('얼굴을 안다', quiet(s) ? '노래를 안다' : '목소리를 안다');
+  if (id === 'era' && quiet(s)) e.name = '한 시대를 대표한 음악가';
   if (id === 'uploader') e.line = s.views >= 1 ? `크게 알려지지는 않았지만, 올린 영상은 모두 합쳐 ${comma(Math.round(s.views))}회 재생됐다.` : '만든 노래를 거의 알리지 못했다. 노래는 아직 내 컴퓨터에 남아 있다.';
+  if (s.route !== 'solo' || ['quit', 'adult'].includes(id)) return;
+  const way = s.weapon === 'voca' && !s.flags.switched && (s.flags.vself || s.flags.vduo || s.flags.vhaku) && VOCA_LINE[voiceOf(s)];
+  if (way) e.line += s.flags.masked ? ` 얼굴을 숨긴 채 ${way}` : ` ${way}`;
+  else if (s.flags.masked) e.line += ' 끝까지 아무도 얼굴을 몰랐던 가수다.';
 }
 /** 무대에서 내려왔으면 그 뒤의 이야기를 보지 않고 끝낼 수 있다 */
 export const canFinish = (s) => !!s.how && !s.ending && s.phase === 'outcome' && s.queue.length > 1;
@@ -1522,7 +1538,7 @@ export function autoStep(s, smart = true) {
   if (['birth', 'childout', 'youth'].includes(s.phase)) return nextChild(s);
   if (s.phase === 'child') return chooseChild(s, Math.floor(rnd(s) * childScene(s).choices.length));
   if (s.phase === 'crossroad') return takeRoad(s, rnd(s) < 0.5 ? 'band' : 'solo');
-  if (s.phase === 'form') return s.route === 'band' ? formBand(s, '', s.inst || pick(s, PARTS), [0, 1]) : formSolo(s, '', Math.floor(rnd(s) * 3));
+  if (s.phase === 'form') return s.route === 'band' ? formBand(s, '', s.inst || pick(s, PARTS), [0, 1]) : formSolo(s, '', Math.floor(rnd(s) * WEAPONS.length));
   if (s.phase === 'act') {
     const video = (p) => pick(s, videos(s, p).filter((v) => !v.off && (!smart || !v.cost || s.money > v.cost * 2))).id;
     if (!smart) { const { lessons, gear } = shop(s), any = pick(s, [['lessons', pick(s, lessons)], ['gear', pick(s, gear)]]); buy(s, any[0], any[1].id); const p = sample(s, Object.keys(ACTIONS), 2); return spend(s, p, video(p)); }

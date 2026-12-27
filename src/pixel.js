@@ -1,4 +1,5 @@
 // 장면 만들기. art 폴더의 배경 위에 인물을 겹친다.
+import { quiet, voiceOf } from './voca.js';
 import { NAMES } from './engine.js';
 import { WORLD } from './world.js';
 
@@ -11,7 +12,7 @@ const FILES = {};
 const file = (n) => FILES[n] ||= Object.assign(new Image(), { src: `art/${n}.png` });
 /** 그림을 다 받을 때까지 기다린다. 하나가 실패해도 게임은 계속된다 */
 export const ready = (names) => Promise.all(names.map((n) => file(n).decode().catch(() => {})));
-const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'park', 'door', 'office', 'shop', 'hospital', 'arena', 'sea', 'dusk', 'market', 'bath', 'rain', 'field', 'stadium', 'downpour', 'festival', 'festeve', ...Object.values(WORLD).map((w) => w.bg)];
+const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'park', 'door', 'office', 'shop', 'hospital', 'arena', 'sea', 'dusk', 'market', 'bath', 'rain', 'field', 'stadium', 'downpour', 'festival', 'festeve', 'haku', 'hakubig', ...Object.values(WORLD).map((w) => w.bg)];
 const AGES = ['06', '16', '26', '40', '60'], MOODS = ['flat', 'smile', 'sad'], PLAYS = ['guitar', 'mic', 'keys'];
 const ICONS = ['practice', 'write', 'live', 'promo', 'work', 'rest', 'band', 'ticket', 'study']; // 활동과 달력의 아이콘. 64 x 64
 /** 다음 화면이 바로 뜨도록 나머지를 미리 받아 둔다 */
@@ -78,8 +79,12 @@ const npc = (id, age) => {
 const MINE = { 기타: 'guitar', 베이스: 'guitar', 드럼: '', 키보드: 'keys', 보컬: 'mic', 노래: 'mic' }; // 주인공이 연주하는 그림은 기타, 노래, 건반 세 장이다
 const BACK = [[], [[272, 4]], [[222, 2], [306, 8]], [[318, 0], [205, 4], [262, 14]]]; // 멤버 수마다 서는 자리 [x, 아래로 내리는 양]
 const WIDE = ['치카', '유즈키', '아오이', '소라', '시오리']; // 머리 모양이 큰 사람은 남을 가리지 않게 맨 뒤에 선다
+/** 하쿠가 부르는 길에서는 같은 공연장에 하쿠가 나오는 화면을 세운 그림을 쓴다 */
+const HAKU = { stage: 'haku', arena: 'hakubig' };
+const noOne = (s, place) => ({ place: voiceOf(s) === 'haku' && HAKU[place] || place, people: [] });
 /** 연주하는 모두. 주인공이 맨 앞에 서고 멤버는 뒤에서 주인공을 본다 */
 const playing = (s, age, mood, place, play = true) => {
+  if (play && quiet(s)) { if (!['club', 'room'].includes(place)) return noOne(s, place); play = false; } // 내가 노래하지 않는 길에서는 무대만 보인다
   const big = (m) => (WIDE.indexOf(m.name) + 1 || 9), all = s.members.slice(0, 3).sort((a, b) => big(a) - big(b));
   return { place, people: [...all.map((m, i) => ({ ...mate(m.name, age), x: BACK[all.length][i][0], drop: BACK[all.length][i][1], flip: true })), me(age, { mood, play: play ? MINE[s.part] ?? 'mic' : '', x: [W / 2, 112, 100, 90][all.length] })] };
 };
@@ -104,6 +109,8 @@ const AT = {
   m_meeting: ['office', 'suit'], m_anime: ['room'], m_yearend: ['arena', 'star', 'mic'], m_renew: ['office', 'suit'], lb_baby: ['club', '@'], lb_move: ['street', '@'], lb_ill: ['hospital', '@'], ls_manager: ['office', 'suit'], ls_dinner: ['home'], ls_key: ['club', '', 'mic'], ls_wall: ['room'], ls_duet: ['stage', 'star', 'mic'],
   graduation: ['school'], tosolo: ['street', 'suit'], toband: ['club', 'rookie'], breakup: ['club', '*'], lostself: ['room'], leaving: ['street', '@'], burnout: ['room'], burnout2: ['room'], broke: ['street'], broke2: ['street'], dome: ['arena', 'suit'], round: ['arena', 'suit'], stadium: ['stadium', 'suit'], ten: ['office', 'suit'],
   w1_ask: ['office', 'suit'], w2_ask: ['room'], w3_ask: ['office', 'suit'], n_wax: ['office', 'suit'], n_book: ['school', 'teacher'], n_movie: ['office', 'suit'], n_prize: ['arena', 'star'], n_disguise: ['street', 'fan'], n_rookie: ['door', 'rookie'], n_like: ['room'],
+  v_first: ['room'], v_human: ['room'], v_who: ['room'], v_live1: ['stage', '', 'mic'], v_live2: ['stage', '', 'mic'], v_live3: ['stage', '', 'mic'],
+  sm_ask: ['club', '@'], sm_out: ['office', '@'], sm_hid: ['club', '@'], sm_clash: ['club', '@'], sm_stay: ['club', '@'], sm_go: ['door', '@'], mk_face: ['room'], mk_rumor: ['room'], mk_fake: ['door'], mk_last: ['stage', '', 'mic'],
   j_drink: ['door', 'friend'], j_taiban: ['stage', 'star'], j_cheki: ['stage', 'fan'], j_oneman: ['club', '*'], j_acsta: ['room'], j_color: ['club', '@'], j_fanname: ['room'], j_lottery: ['room'], j_karaoke: ['room', '', 'mic'], j_shop: ['music', 'fan'], j_onetake: ['room', '', 'mic'], j_voca: ['room'], j_tour: ['office', 'suit'], j_tour2: ['office', 'suit'], j_tv: ['arena', 'star'], j_countdown: ['arena', '*'], ask: ['office', 'suit'], askroom: ['room'], askhome: ['home'], askguest: ['park'], askclub: ['club', 'boss'], j_release: ['street', '*'], j_edition: ['office', 'suit'], j_chart: ['music'], j_towel: ['stage', '*'], j_nightbus: ['stage', 'fan'], j_cafe: ['street', 'fan'], j_flower: ['door'], j_ema: ['park'], j_postcard: ['room'], j_theory: ['room'], j_utaite: ['room'], j_timetable: ['festival', '*'], j_bon: ['market', '', 'mic'], j_chorus: ['school'], j_citypop: ['dusk'], j_vinyl: ['music'],
   thirty: ['home'], forty: ['office', 'rookie'], reunion: ['room'], fifty: ['office', 'rookie'], major: ['office', 'suit'],
 };
@@ -116,6 +123,7 @@ export function eventScene(s, id, age, mood = 'flat') {
   let [place, who = '', pose = ''] = AT[id] || [s.route === 'solo' ? 'room' : 'club', '@'];
   if (place === 'festival' && s.phase === 'outcome') place = 'festeve'; // 무대가 끝나면 해가 진다
   if (who === '*') return playing(s, age, mood, place);
+  if (pose === 'mic' && quiet(s)) { pose = ''; if (!who && ['stage', 'arena', 'festival', 'festeve'].includes(place)) return noOne(s, place); }
   const m = who === '@' && (s.target ? { name: s.target } : s.members[0]);
   const other = m ? mate(m.name, age) : NPC.includes(who) ? npc(who, age) : null;
   return withOne(place, me(age, { mood, play: PLAYS.includes(pose) ? pose : '' }), other);
@@ -125,7 +133,7 @@ export function pickScene(s, k, age, mood = 'flat') {
   if (place === 'arena' && s.fans < 70000) place = 'stage'; // 큰 공연장은 거기에 설 만큼 알려진 뒤에만 나온다
   if (pose === 'play' || !k) return playing(s, age, mood, place, !!k); // 아직 고르지 않았으면 모두 함께 서 있기만 한다
   if (pose === 'all') return s.members.length ? playing(s, age, mood, place, false) : withOne('room', me(age, { mood }));
-  if (k === 'cover') return withOne(place, me(age, { mood, play: 'mic' }));
+  if (k === 'cover') return withOne(place, me(age, { mood, play: quiet(s) ? '' : 'mic' }));
   return withOne(place, me(age, { mood: k === 'rest' ? 'smile' : mood }), k === 'rest' && s.members[0] ? mate(s.members[0].name, age) : null);
 }
 /** 달력의 그림. at은 [장소, 함께 있는 사람], who는 이야기 속 멤버의 이름 */
@@ -141,9 +149,10 @@ export const nameScene = () => ({ place: 'park', people: [me(6, { mood: 'smile' 
 const END = { world: ['newyork', 'play'], dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };
 export function endScene(s) {
   const [spot, who, pose = ''] = END[s.ending.id], age = s.ending.age, place = s.ending.id === 'dome' && s.flags.stadium ? 'stadium' : spot;
+  if (who === 'play' && quiet(s)) return withOne(place, me(s.retired || age, { mood: 'smile' })); // 결말에는 노래하지 않는 모습으로 선다
   if (who === 'play' && s.retired && !['reunion', 'weekend'].includes(s.ending.id)) return playing(s, s.retired, 'smile', place); // 무대 위의 모습은 은퇴하던 날로 남긴다
   if (who === 'play') return playing(s, age, 'smile', place);
-  return withOne(place, me(age, { mood: s.ending.id === 'quit' ? 'flat' : 'smile', play: pose }), who ? npc(who, age) : null);
+  return withOne(place, me(age, { mood: s.ending.id === 'quit' ? 'flat' : 'smile', play: pose === 'mic' && quiet(s) ? '' : pose }), who ? npc(who, age) : null);
 }
 /** 태어난 집 */
 export const bornScene = (s) => ({ place: { record: 'music', diner: 'home', quiet: 'room', grandma: 'sea' }[s.home] || 'home', people: [{ ...npc('dad', 0), x: 262, flip: true }, { ...npc('mom', 0), x: 128, drop: 8 }] });
