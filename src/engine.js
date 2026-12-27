@@ -158,6 +158,7 @@ export function upgrade(s) {
     else if (s.phase === 'event' && s.queue[0]?.id === 'l_child') s.queue[0] = { id: 'a_propose', big: true, target: null };
   }
   if (!s.flags?.dating && s.phase === 'event' && s.queue[0]?.id === 'l_partner') { s.love = { name: LOVES.find((x) => x !== s.name), from: '의자를 접어 주던' }; s.flags.met = s.flags.dating = true; } // 만남 없이 같이 살자는 말부터 나오던 저장
+  if (voiceOf(s) === 'duo' && !s.vocal && !s.retired && !s.ending) s.askVocal = true; // 보컬에게 이름이 없던 때의 저장
   if (s.fol == null && s.unit >= 3) { // 팔로워가 생기기 전의 저장. 영상 없이 모인 구독자는 팔로워로 옮긴다
     s.fol = s.uploads.length ? s.fans * 1.5 : s.subs;
     if (!s.uploads.length) s.subs = 0;
@@ -317,7 +318,7 @@ function apply(s, fx = {}) {
     else if (k === 'rel' && m) m.rel = clamp(m.rel + v, 0, 100);
     else if (k === 'skill' && m) m.skill = clamp(m.skill + v, 0, 95);
     else if (k === 'relAll') s.members.forEach((x) => { x.rel = clamp(x.rel + v, 0, 100); });
-    else if (k === 'flag') { s.flags[v] = true; (s.since ||= {})[v] = s.turn; }
+    else if (k === 'flag') { s.flags[v] = true; (s.since ||= {})[v] = s.turn; if (v === 'vduo') s.askVocal = true; }
     else if (k === 'off') { delete s.flags[v]; delete s.since?.[v]; }
     else if (k === 'saga' && m) { s.hero = m.name; for (const f of [v, 'soloask']) { s.flags[f] = true; (s.since ||= {})[f] = s.turn; } } // 이 멤버의 이야기가 몇 해 동안 이어진다
     else if (k === 'wed' && m) m.wed = s.turn;
@@ -457,7 +458,13 @@ export function nameAct(s, name) {
   s.log.forEach((l) => { l.text = l.text.replaceAll(`밴드 '${s.act}' 결성`, () => `밴드 '${name}' 결성`); });
   s.act = name; delete s.askAct;
 }
-export const asksName = (s) => !!s.askAct || unnamed(s) >= 0;
+/** 둘이서 활동할 보컬의 이름을 정한다 */
+export const vocalIdeas = (s) => { const list = NAMES.filter((n) => n !== s.name && n !== s.love?.name && !s.past.includes(n)); return [0, 1, 2].map((i) => list[(s.turn + i * 3) % list.length]); };
+export function nameVocal(s, name) {
+  s.log.forEach((l) => { l.text = l.text.replace('노래할 사람을 찾아 둘이서', () => `${josa(name, '과')} 둘이서`); });
+  s.vocal = name; delete s.askVocal;
+}
+export const asksName = (s) => !!s.askAct || !!s.askVocal || unnamed(s) >= 0;
 /** 이름을 기다리는 곡의 번호. 없으면 -1 */
 export const unnamed = (s) => s.songs.findIndex((x) => x.fresh);
 /** 이름이 떠오르지 않을 때 고를 수 있는 세 가지. 몇 번을 물어도 같다 */
@@ -785,9 +792,10 @@ function starLike(s, r) {
   if (!list.length || rnd(s) >= 0.4) return;
   const x = list[0];
   (s.liked ||= []).push(x.id);
+  const had = s.fol;
   apply(s, { folP: 3 });
   heat(s, r, '유명인의 좋아요', 5);
-  r.star = x.id;
+  r.star = x.id; r.starFol = Math.round(s.fol - had); // 결과 화면 다음에 알림 화면이 따로 뜬다
   if (s.liked.length === 1) s.log.push({ t: when(s), text: '유명한 가수가 별스타그램에 좋아요를 누르고 갔다' });
 }
 export const starOf = (id) => STARS.find((x) => x.id === id);
@@ -1303,7 +1311,7 @@ function drawEvent(s) {
   const pool = EVENTS.filter((e) => !s.seen.includes(e.id) && fits(s, e)), life = pool.filter((e) => e.life && rnd(s) < e.life), rest = pool.filter((e) => !e.life);
   const e = life[0] || (rest.length ? pick(s, rest) : null);
   if (!e) return [];
-  if (e.meet) s.love = { name: pick(s, LOVES.filter((x) => x !== s.name && x !== s.love?.name)), from: e.meet };
+  if (e.meet) s.love = { name: pick(s, LOVES.filter((x) => x !== s.name && x !== s.vocal && x !== s.love?.name)), from: e.meet };
   return [{ id: e.id, big: !!e.life, target: e.hero ? s.hero : e.mate ? pick(s, mates(s, e)).name : null }];
 }
 /** 지금 함께하는 사람을 한 줄로 */
@@ -1406,7 +1414,7 @@ export function currentEvent(s) {
   };
   return {
     id: e.id, big: !!q.big, tag: onStage(s) ? SHOWS[s.show.kind].name : q.sign ? '은퇴의 신호' : e.tag || '인생의 갈림길', note: e.note, title: fill(s, e.title), text: fill(s, e.text) + knownFaces(s, e.id),
-    choices: e.choices.map((c) => ({ label: fill(s, c.label), odds: c.odds ? oddsWord(chance(s, c.odds)) : null, hint: hint(s, c) })),
+    choices: e.choices.map((c) => ({ label: fill(s, c.label), then: c.then, odds: c.odds ? oddsWord(chance(s, c.odds)) : null, hint: hint(s, c) })),
   };
 }
 export function next(s) {
@@ -1535,6 +1543,7 @@ function end(s, id) {
 /** smart: true 돈과 체력을 챙긴다, false 아무렇게나, 'video' 챙기면서 틈마다 짧은 영상과 커버를 올린다 */
 export function autoStep(s, smart = true) {
   if (s.askAct) nameAct(s, actIdeas(s)[0]);
+  if (s.askVocal) nameVocal(s, vocalIdeas(s)[0]);
   if (['birth', 'childout', 'youth'].includes(s.phase)) return nextChild(s);
   if (s.phase === 'child') return chooseChild(s, Math.floor(rnd(s) * childScene(s).choices.length));
   if (s.phase === 'crossroad') return takeRoad(s, rnd(s) < 0.5 ? 'band' : 'solo');

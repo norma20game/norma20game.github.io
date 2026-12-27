@@ -4,7 +4,7 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { voice, dayStop, dayHint, newPerson, takeRoad, autoStep, currentEvent, childScene, otherRoad, ENDINGS, canFinish, finish } from '../src/engine.js';
 import { EVENTS, TURNING, CHILDHOOD, SIGNALS } from '../src/events.js';
-import { SELF_ONLY, quiet } from '../src/voca.js';
+import { SELF_ONLY, quiet, voiceOf } from '../src/voca.js';
 import * as teen from '../src/sparks.js';
 import * as days from '../src/days.js';
 import { GROWN, LETTERS } from '../src/grown.js';
@@ -33,6 +33,8 @@ function runGroup({ route, smart, n, from = 0 }) {
       if (id === 's_ghost' && f.masked) fail(`${seed}: 이미 숨긴 얼굴`);
       if (quiet(s) && SELF_ONLY.has(id)) fail(`${seed}: 노래하지 않는데 ${id}`);
       if (/^v_(first|human|who|live\d)$/.test(id) && (s.weapon !== 'voca' || s.route !== 'solo' || f.switched)) fail(`${seed}: 합성 목소리가 아닌데 ${id}`);
+      const way = { h: 'haku', d: 'duo', m: 'me' }[/^v_([hdm])\d$/.exec(id)?.[1]];
+      if (way && (voiceOf(s) !== way || s.weapon !== 'voca' || s.route !== 'solo' || f.switched)) fail(`${seed}: 길이 다른데 ${id}`);
       if (s.queue[0].id === 'lb_baby' && s.members.find((m) => m.name === s.target)?.wed == null) fail(`${seed}: 결혼하지 않은 ${s.target}의 아이`);
     }
     if (s.phase === 'days' && s.days.note) texts.push(s.days.note.text);

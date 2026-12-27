@@ -112,6 +112,7 @@ const AT = {
   graduation: ['school'], tosolo: ['street', 'suit'], toband: ['club', 'rookie'], breakup: ['club', '*'], lostself: ['room'], leaving: ['street', '@'], burnout: ['room'], burnout2: ['room'], broke: ['street'], broke2: ['street'], dome: ['arena', 'suit'], round: ['arena', 'suit'], stadium: ['stadium', 'suit'], ten: ['office', 'suit'],
   w1_ask: ['office', 'suit'], w2_ask: ['room'], w3_ask: ['office', 'suit'], n_wax: ['office', 'suit'], n_book: ['school', 'teacher'], n_movie: ['office', 'suit'], n_prize: ['arena', 'star'], n_disguise: ['street', 'fan'], n_rookie: ['door', 'rookie'], n_like: ['room'],
   v_first: ['room'], v_human: ['room'], v_who: ['room'], v_live1: ['stage', '', 'mic'], v_live2: ['stage', '', 'mic'], v_live3: ['stage', '', 'mic'],
+  v_h1: ['room'], v_h2: ['room'], v_h3: ['office', 'suit'], v_h4: ['stage', '', 'mic'], v_d1: ['room'], v_d2: ['room'], v_d3: ['hospital', 'doctor'], v_d4: ['room'], v_m1: ['room'], v_m2: ['hakubig', '', 'mic'], v_m3: ['stage', '', 'mic'], v_m4: ['door', 'rookie'],
   sm_ask: ['club', '@'], sm_out: ['office', '@'], sm_hid: ['club', '@'], sm_clash: ['club', '@'], sm_stay: ['club', '@'], sm_go: ['door', '@'], mk_face: ['room'], mk_rumor: ['room'], mk_fake: ['door'], mk_last: ['stage', '', 'mic'],
   j_drink: ['door', 'friend'], j_taiban: ['stage', 'star'], j_cheki: ['stage', 'fan'], j_oneman: ['club', '*'], j_acsta: ['room'], j_color: ['club', '@'], j_fanname: ['room'], j_lottery: ['room'], j_karaoke: ['room', '', 'mic'], j_shop: ['music', 'fan'], j_onetake: ['room', '', 'mic'], j_voca: ['room'], j_tour: ['office', 'suit'], j_tour2: ['office', 'suit'], j_tv: ['arena', 'star'], j_countdown: ['arena', '*'], ask: ['office', 'suit'], askroom: ['room'], askhome: ['home'], askguest: ['park'], askclub: ['club', 'boss'], j_release: ['street', '*'], j_edition: ['office', 'suit'], j_chart: ['music'], j_towel: ['stage', '*'], j_nightbus: ['stage', 'fan'], j_cafe: ['street', 'fan'], j_flower: ['door'], j_ema: ['park'], j_postcard: ['room'], j_theory: ['room'], j_utaite: ['room'], j_timetable: ['festival', '*'], j_bon: ['market', '', 'mic'], j_chorus: ['school'], j_citypop: ['dusk'], j_vinyl: ['music'],
   thirty: ['home'], forty: ['office', 'rookie'], reunion: ['room'], fifty: ['office', 'rookie'], major: ['office', 'suit'],
@@ -126,6 +127,7 @@ export function eventScene(s, id, age, mood = 'flat') {
   if (place === 'festival' && s.phase === 'outcome') place = 'festeve'; // 무대가 끝나면 해가 진다
   if (who === '*') return playing(s, age, mood, place);
   if (pose === 'mic' && quiet(s)) { pose = ''; if (!who && ['stage', 'arena', 'festival', 'festeve'].includes(place)) return noOne(s, place); }
+  if (place === 'hakubig') return { place, people: [{ ...me(age, { mood, play: 'mic' }), x: 70 }] }; // 가운데의 하쿠를 가리지 않게 옆에 선다
   const m = who === '@' && (s.target ? { name: s.target } : s.members[0]);
   const other = m ? mate(m.name, age) : NPC.includes(who) ? npc(who, age) : null;
   return withOne(place, me(age, { mood, play: PLAYS.includes(pose) ? pose : '' }), other);

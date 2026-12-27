@@ -83,6 +83,7 @@ body[data-view="title"] { background: #110921; }
 .stub:has(small:empty) { grid-template-columns: 1fr; -webkit-mask: var(--bite); mask: var(--bite); }
 .stub small:empty { display: none; }
 .stub em { display: block; margin-top: 2px; font-style: normal; font-weight: 500; font-size: .84rem; line-height: 1.35; color: var(--soft); }
+.stub em.then { color: inherit; }
 .stub em i { font-style: normal; white-space: nowrap; margin-right: 4px; }
 .stub em .down { color: #b3202a; }
 .stub:hover em, .stub:hover em .down { color: #fff; }
@@ -118,7 +119,7 @@ body[data-view="title"] { background: #110921; }
 .meter.down b, .meter.low span, .meter.low b { color: #b3202a; }
 .purse { display: flex; align-items: center; gap: 0 12px; flex-wrap: wrap; margin: 0 -16px; padding: 6px 16px 0; font-size: .95rem; border-top: 2px dashed var(--rule); }
 .purse b { font-variant-numeric: tabular-nums; }
-.purse .crew { margin-left: auto; }
+.purse .crew, .purse .sings { margin-left: auto; }
 .purse button { min-height: 44px; padding: 0; font-weight: 700; color: var(--spot); text-decoration: underline; text-underline-offset: 4px; }
 .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .nums span { display: block; font-size: .88rem; color: var(--soft); line-height: 1.3; }
@@ -252,10 +253,14 @@ div.mine { margin-top: 8px; padding: 10px 14px; background: var(--fill); }
 .feed div { padding: 8px 0; line-height: 1.45; }
 .feed div + div { border-top: 1px solid var(--rule); }
 .feed b { font-size: .92rem; }
-.feed .star { margin: 6px 0; padding: 10px 14px; background: var(--fill); border-left: 4px solid var(--spot); }
-.feed .star + div { border-top: 0; }
-.feed .star small { color: var(--spot); font-weight: 600; }
 .feed small { float: right; color: var(--soft); font-size: .84rem; }
+
+/* 유명인의 좋아요 알림 */
+.liked { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--fill); border-left: 4px solid var(--spot); font-size: 1.08rem; line-height: 1.45; }
+.liked i { font-style: normal; font-size: 2rem; line-height: 1; color: var(--spot); animation: pop .5s ease-out; }
+.liked b { font-size: 1.2rem; }
+@keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .liked i { animation: none; } }
 
 /* 멤버 */
 .act > .sheet { margin-top: 8px; }

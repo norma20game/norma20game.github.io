@@ -5,7 +5,9 @@
 export const voiceOf = (s) => (s.route !== 'solo' || s.weapon !== 'voca' || s.flags.switched || s.flags.vself ? 'me' : s.flags.vduo ? 'duo' : 'haku');
 export const quiet = (s) => voiceOf(s) !== 'me';
 /** 글 속의 {v}: 나 대신 노래하는 사람 */
-export const singerName = (s) => (voiceOf(s) === 'duo' ? '보컬' : '하쿠');
+export const singerName = (s) => (voiceOf(s) === 'duo' ? s.vocal || '보컬' : '하쿠');
+/** 활동 화면에 적는, 지금 노래하는 사람. 합성 목소리로 시작한 솔로에게만 있다 */
+export const singing = (s) => (s.route !== 'solo' || s.weapon !== 'voca' || s.flags.switched ? '' : { me: '나', duo: s.vocal || '보컬', haku: '미라이네 하쿠' }[voiceOf(s)]);
 /** 길마다 다른 숫자. come: 팬이 공연에 오는 정도, sub: 구독자가 느는 정도 */
 export const wayOf = (s) => (s.route !== 'solo' || s.weapon !== 'voca' || s.flags.switched ? { come: 1, sub: 1 } : s.flags.vself ? { come: 1.06, sub: 1 } : s.flags.vduo ? { come: 1, sub: 1.06 } : { come: 0.92, sub: 1.15 });
 
@@ -25,24 +27,88 @@ export const VOCA = [
     ] },
   { id: 'v_who', ...voca, life: 0.9, flag: 'v2', gap: ['v2', 1], songs: 1, title: '"직접 불러 보면 어때요?"', text: '작은 공연장에서 연락이 왔다. "사람이 부르는 공연도 해 보고 싶은데, 노래는 누가 하나요? 직접 불러 보면 어때요?" 답장을 쓰다가 멈췄다. 지금까지 내 노래를 부른 것은 하쿠와 모르는 사람들뿐이다.',
     choices: [
-      { label: '"제가 부르겠습니다"', odds: { stat: 'stage', base: 20 }, win: { text: '내 목소리로 부른 \'{song}\' 영상을 올렸다. 제일 위의 댓글은 "처음부터 이 목소리로 들은 것 같다"였다.', fx: { fans: 200, fansP: 18, stage: 6, buzz: 10, flag: 'vself' }, log: '내 노래를 내 목소리로 부르기 시작했다' }, lose: { text: '후렴에서 목소리가 뒤집혔다. "하쿠가 낫다"는 댓글에 좋아요가 제일 많았다. 그래도 공연은 하기로 했다.', fx: { stage: 5, mental: -8, flag: 'vself' }, log: '"하쿠가 낫다"는 말을 듣고도 직접 부르기로 했다' } },
-      { label: '"노래할 사람을 찾겠습니다"', text: '서른 명의 녹음을 들었다. 마지막 사람은 노래를 틀리고 웃었는데, 그 웃음까지 다시 듣고 싶었다. 둘이서 활동하기로 했다.', fx: { write: 5, fans: 80, fansP: 9, flag: 'vduo' }, log: '노래할 사람을 찾아 둘이서 활동하기 시작했다' },
-      { label: '"하쿠가 부릅니다"', text: '담당자가 한참 뒤에 답했다. "그럼 대기실은 한 명만 쓰시는 거죠?"', fx: { subsP: 12, core: 9, fansP: 3, flag: 'vhaku' }, log: '하쿠와 함께 공연하기로 했다' },
+      { label: '"제가 부르겠습니다"', then: '앞으로 내가 노래한다', odds: { stat: 'stage', base: 20 }, win: { text: '내 목소리로 부른 \'{song}\' 영상을 올렸다. 제일 위의 댓글은 "처음부터 이 목소리로 들은 것 같다"였다.', fx: { fans: 200, fansP: 18, stage: 6, buzz: 10, flag: 'vself' }, log: '내 노래를 내 목소리로 부르기 시작했다' }, lose: { text: '후렴에서 목소리가 뒤집혔다. "하쿠가 낫다"는 댓글에 좋아요가 제일 많았다. 그래도 공연은 하기로 했다.', fx: { stage: 5, mental: -8, flag: 'vself' }, log: '"하쿠가 낫다"는 말을 듣고도 직접 부르기로 했다' } },
+      { label: '"노래할 사람을 찾겠습니다"', then: '앞으로 보컬과 둘이서 한다', text: '서른 명의 녹음을 들었다. 마지막 사람은 노래를 틀리고 웃었는데, 그 웃음까지 다시 듣고 싶었다. 둘이서 활동하기로 했다.', fx: { write: 5, fans: 80, fansP: 9, flag: 'vduo' }, log: '노래할 사람을 찾아 둘이서 활동하기 시작했다' },
+      { label: '"하쿠가 부릅니다"', then: '앞으로도 하쿠가 노래한다', text: '담당자가 한참 뒤에 답했다. "그럼 대기실은 한 명만 쓰시는 거죠?"', fx: { subsP: 12, core: 9, fansP: 3, flag: 'vhaku' }, log: '하쿠와 함께 공연하기로 했다' },
     ] },
   { id: 'v_live1', ...voca, life: 0.9, flag: 'vself', gap: ['vself', 0.5], title: '숨 쉴 곳이 없는 노래', text: '내 목소리로 하는 첫 공연이다. 컴퓨터로 만들 때는 몰랐는데, 내 노래에는 숨 쉴 곳이 없다. 두 번째 곡에서 벌써 숨이 차다.',
     choices: [
       { label: '객석에 후렴을 맡긴다', text: '다들 가사를 전부 외우고 있었다. 숨을 고르며 처음으로 내 노래를 들었다.', fx: { fansP: 9, mental: 7 }, log: '첫 공연의 후렴을 객석이 불러 주었다' },
       { label: '끝까지 혼자 부른다', text: '마지막 곡이 끝나고 바닥에 앉았다. 박수가 멈추지 않아서 앉은 채로 인사했다.', fx: { stage: 6, body: -8 }, log: '첫 공연을 끝까지 혼자 불렀다' },
     ] },
-  { id: 'v_live2', ...voca, life: 0.9, flag: 'vduo', gap: ['vduo', 0.5], title: '가사가 생각나지 않는 보컬', text: '둘이서 하는 첫 공연이다. 새 보컬이 가운데에 서고 나는 그 옆에서 건반을 친다. 시작하기 전에 보컬이 작게 말한다. "저 지금 가사가 하나도 생각 안 나요."',
+  { id: 'v_live2', ...voca, life: 0.9, flag: 'vduo', gap: ['vduo', 0.5], title: '가사가 생각나지 않는 보컬', text: '둘이서 하는 첫 공연이다. {v:이} 가운데에 서고 나는 그 옆에서 건반을 친다. 시작하기 전에 {v:이} 작게 말한다. "저 지금 가사가 하나도 생각 안 나요."',
     choices: [
-      { label: '첫 줄을 작게 불러 준다', text: '보컬이 웃으며 이어서 불렀다. 내 목소리는 앞줄 세 사람만 들었다.', fx: { fansP: 9, mental: 7 }, log: '첫 공연에서 보컬에게 첫 줄을 불러 주었다' },
+      { label: '첫 줄을 작게 불러 준다', text: '{v:이} 웃으며 이어서 불렀다. 내 목소리는 앞줄 세 사람만 들었다.', fx: { fansP: 9, mental: 7 }, log: '첫 공연에서 {v}에게 첫 줄을 불러 주었다' },
       { label: '전주를 한 번 더 친다', text: '두 번째 전주가 끝날 때 정확히 노래가 나왔다. 팬들은 원래 그런 편곡인 줄 안다.', fx: { play: 4, core: 7 }, log: '첫 공연에서 전주를 두 번 쳤다' },
     ] },
   { id: 'v_live3', ...voca, life: 0.9, flag: 'vhaku', gap: ['vhaku', 0.5], title: '화면 속의 가수', text: '하쿠와 하는 첫 단독 공연이다. 무대 위 커다란 화면에 하쿠가 나온다. 관객이 하쿠의 이름을 부른다. 나는 무대 옆에서 컴퓨터를 지켜보고 있다.',
     choices: [
       { label: '화면에 "만든 사람은 왼쪽에 있습니다"라고 띄운다', text: '관객이 다 같이 왼쪽을 봤다. 준비를 못 해서 손만 흔들었다.', fx: { fansP: 9, charm: 4 }, log: '하쿠의 공연에서 만든 사람으로 인사했다' },
       { label: '끝까지 옆에서 지켜본다', text: '노래도 화면도 한 번도 틀리지 않았다. 아무도 몰랐지만 오늘 제일 긴장한 사람은 나였다.', fx: { write: 4, mental: 7 }, log: '하쿠의 첫 단독 공연을 무대 옆에서 지켜보았다' },
+    ] },
+  // 하쿠가 계속 부른다
+  { id: 'v_h1', ...voca, life: 0.7, flag: 'vhaku', gap: ['vhaku', 1], age: [21, 27], title: '1위도 2위도 하쿠', text: '이번 주 하쿠 노래 순위가 나왔다. 1위부터 10위까지 가수는 전부 하쿠고, 만든 사람만 다르다. 내 노래는 11위다.',
+    choices: [
+      { label: '1위를 만든 사람에게 메시지를 보낸다', text: '"저도 11위였던 적이 있어요." 그날 밤 서로의 작업 파일을 바꿔 보았다.', fx: { write: 5, mental: 6 }, log: '1위를 만든 사람과 작업 파일을 바꿔 보았다' },
+      { label: '다음 주까지 새 노래를 올린다', odds: { stat: 'write', base: 10 }, win: { text: '3위에 올랐다. 가수 이름은 이번에도 하쿠였다.', fx: { song: 6, subsP: 10 }, log: '일주일 만에 만든 노래가 하쿠 노래 순위 3위에 올랐다' }, lose: { text: '급하게 만든 노래는 40위였다. 11위가 그리웠다.', fx: { body: -6, mental: -5 } } },
+    ] },
+  { id: 'v_h2', ...voca, life: 0.7, flag: 'vhaku', gap: ['vhaku', 3], age: [24, 32], title: '하쿠의 새 목소리', text: '하쿠의 새 버전이 나왔다. 발음이 훨씬 또렷하다. 그런데 예전 노래를 새 목소리로 틀어 보니 다른 사람이 부르는 것 같다.',
+    choices: [
+      { label: '새 목소리로 바꾼다', text: '가사를 처음 알아들었다는 댓글이 달렸다. 5년 된 노래였다.', fx: { subsP: 12, core: -5 }, log: '하쿠의 목소리를 새 버전으로 바꾸었다' },
+      { label: '예전 목소리를 계속 쓴다', text: '오래된 컴퓨터를 버릴 수 없게 됐다. 팬들은 첫 소절만 듣고 내 노래인 줄 안다.', fx: { core: 9, fansP: 5 }, log: '하쿠의 예전 목소리를 계속 쓰기로 했다' },
+    ] },
+  { id: 'v_h3', ...voca, life: 0.7, flag: 'vhaku', gap: ['vhaku', 5], age: [30, 40], title: '음악 교과서', text: '내 노래가 음악 교과서에 실린다. 출판사가 보내 준 종이에는 "노래: 미라이네 하쿠"라고만 적혀 있다. 만든 사람을 적는 칸이 없다.',
+    choices: [
+      { label: '내 이름도 넣어 달라고 한다', text: '작은 글씨로 한 줄이 늘었다. 엄마가 교과서를 다섯 권 샀다.', fx: { fansP: 6, mental: 6 }, log: '음악 교과서에 내 이름이 실렸다' },
+      { label: '그대로 둔다', text: '한 학생이 숙제로 만든 사람을 조사해 메일을 보냈다. 질문이 스무 개였다.', fx: { core: 7, subsP: 6 }, log: '음악 교과서에 하쿠의 이름으로 노래가 실렸다' },
+    ] },
+  { id: 'v_h4', ...voca, life: 0.8, flag: 'vhaku', gap: ['vhaku', 10], age: [38, 48], title: '나이를 먹지 않는 가수', text: '하쿠와 함께한 지 스무 해가 넘었다. 포스터 속 하쿠는 그때 그대로인데, 옆에 선 나는 안경을 쓰기 시작했다.',
+    choices: [
+      { label: '처음 만든 노래를 다시 만든다', text: '고칠 곳이 백 군데 보였다. 세 군데만 고쳤다.', fx: { song: 8, write: 4 }, log: '처음 만든 노래를 스무 해 만에 다시 만들었다' },
+      { label: '팬들과 기념 공연을 연다', text: '중학생 때 듣던 사람이 아이를 데려왔다. 아이도 하쿠를 알고 있었다.', fx: { fansP: 7, body: -6 }, log: '하쿠와 함께한 스무 해를 기념하는 공연을 열었다' },
+    ] },
+  // 둘이서 한다. {v}는 직접 지은 보컬의 이름이다
+  { id: 'v_d1', ...voca, life: 0.7, flag: 'vduo', gap: ['vduo', 1], age: [21, 28], title: '바뀐 가사 한 줄', text: '녹음을 듣다가 멈췄다. {v:이} 가사 한 줄을 바꿔 불렀다. "이쪽이 더 부르기 편해서요." 분하게도 더 좋다.',
+    choices: [
+      { label: '바꾼 가사로 낸다', text: '만든 사람 칸에 두 사람의 이름을 적었다.', fx: { write: 4, fansP: 5 }, log: '{v:과} 함께 쓴 가사로 노래를 냈다' },
+      { label: '원래 가사로 다시 녹음한다', text: '여섯 번 만에 끝났다. {v:은} 이제 바꾸기 전에 먼저 물어본다.', fx: { core: 7, mental: -3 }, log: '원래 가사를 지켰다' },
+    ] },
+  { id: 'v_d2', ...voca, life: 0.7, flag: 'vduo', gap: ['vduo', 3], age: [24, 33], title: '한 사람만 부른 회의', text: '{v:이} 말했다. "음반사에서 저 혼자 데뷔하재요. 아직 대답은 안 했어요."',
+    choices: [
+      { label: '"하고 싶으면 해도 돼"', text: '{v:은} 사흘 뒤에 돌아왔다. "거기 노래는 제가 부를 노래가 아니었어요."', fx: { mental: 5, core: 6 }, log: '혼자 데뷔하자는 제안을 받은 {v:이} 사흘 만에 돌아왔다' },
+      { label: '"나랑 계속하자"', text: '{v:이} 바로 웃었다. 그 말을 기다렸다고 한다.', fx: { fansP: 5 }, log: '{v}에게 계속 같이 하자고 말했다' },
+      { label: '음반사에 함께 가서 둘이 하겠다고 말한다', odds: { stat: 'charm', base: 15 }, win: { text: '계약 이야기가 두 사람 몫으로 바뀌었다.', fx: { fansP: 9, buzz: 8 }, log: '음반사에 가서 둘이 하겠다고 말했다' }, lose: { text: '회의는 5분 만에 끝났다. 돌아오는 길에 둘이서 라면을 먹었다.', fx: { mental: -5 } } },
+    ] },
+  { id: 'v_d3', ...voca, life: 0.7, flag: 'vduo', gap: ['vduo', 5], age: [28, 40], title: '석 달 동안 쉬는 목', text: '병원에서 {v}에게 석 달 동안 노래하지 말라고 했다. 이미 정해진 공연이 하나 있다. {v:이} 휴대폰에 글을 써서 보여 준다. "미안해요."',
+    choices: [
+      { label: '공연을 미루고 기다린다', text: '표를 돌려 달라는 사람은 거의 없었다. 석 달 뒤 첫 소절에 객석이 일어났다.', fx: { core: 7, fansP: 6, moneyL: -50000 }, log: '{v}의 목이 나을 때까지 공연을 미루고 기다렸다' },
+      { label: '이번 공연만 하쿠가 부른다', text: '오랜만에 하쿠의 목소리를 켰다. {v:이} 객석 맨 뒤에서 제일 크게 박수를 쳤다.', fx: { subsP: 8, buzz: 8 }, log: '목을 쉬는 {v} 대신 하쿠와 공연했다' },
+    ] },
+  { id: 'v_d4', ...voca, life: 0.8, flag: 'vduo', gap: ['vduo', 8], age: [36, 48], title: '{v:이} 만든 노래', text: '{v:이} 처음으로 직접 만든 노래를 가져왔다. 어설픈데 후렴이 머리에서 떠나지 않는다. "다음 음반에 넣어도 될까요?"',
+    choices: [
+      { label: '그대로 음반에 넣는다', text: '팬들이 제일 좋아하는 노래가 됐다. 조금 분해서 다음 날 두 곡을 썼다.', fx: { song: 6, fansP: 6 }, log: '{v:이} 만든 노래를 음반에 넣었다' },
+      { label: '같이 고친다', text: '밤새 고쳤더니 처음과 거의 같아졌다.', fx: { write: 5, body: -5 }, log: '{v:이} 만든 노래를 밤새 같이 고쳤다' },
+    ] },
+  // 내가 부른다
+  { id: 'v_m1', ...voca, life: 0.7, flag: 'vself', gap: ['vself', 1], age: [20, 26], title: '어느 쪽이 좋아요?', text: '같은 노래를 하쿠가 부른 영상과 내가 부른 영상으로 올렸다. 댓글에서 투표가 시작됐다. 지금은 하쿠가 앞서고 있다.',
+    choices: [
+      { label: '나도 하쿠에게 투표한다', text: '들켰다. "본인이 하쿠를 골랐다"는 글이 노래보다 많이 퍼졌다.', fx: { buzz: 10, subsP: 8 }, log: '하쿠와의 투표에서 하쿠를 골랐다가 들켰다' },
+      { label: '한 번 더 불러서 올린다', odds: { stat: 'stage', base: 10 }, win: { text: '마지막 날에 열두 표 차이로 이겼다.', fx: { fansP: 9, stage: 4 }, log: '하쿠와의 투표에서 열두 표 차이로 이겼다' }, lose: { text: '표 차이가 더 벌어졌다. 그래도 두 번째 녹음이 더 좋았다.', fx: { mental: -5, stage: 4 } } },
+    ] },
+  { id: 'v_m2', ...voca, life: 0.7, flag: 'vself', gap: ['vself', 2], age: [23, 32], title: '하쿠와 한 무대에', text: '하쿠의 기념 공연에서 연락이 왔다. 화면 속 하쿠와 함께 한 곡을 불러 달라고 한다. 하쿠는 절대로 틀리지 않는다.',
+    choices: [
+      { label: '주선율을 하쿠에게 맡기고 화음을 부른다', text: '처음으로 하쿠 옆에서 노래했다. 객석이 두 이름을 번갈아 불렀다.', fx: { fansP: 6, mental: 5 }, log: '하쿠의 기념 공연에서 화음을 불렀다' },
+      { label: '한 소절씩 번갈아 부른다', odds: { stat: 'stage', base: 10 }, win: { text: '마지막 소절은 함께 불렀다. 박자가 정확히 맞았다.', fx: { fansP: 10, buzz: 8 }, log: '하쿠와 한 소절씩 번갈아 불렀다' }, lose: { text: '내 차례를 놓쳤다. 하쿠는 기다려 주지 않았다. 객석이 대신 불러 주었다.', fx: { mental: -5, fansP: 3 } } },
+    ] },
+  { id: 'v_m3', ...voca, life: 0.7, flag: 'vself', gap: ['vself', 5], age: [28, 40], title: '나에게 너무 높은 노래', text: '제일 유명한 노래는 하쿠에게 맞춰 만든 것이라 너무 높다. 처음에는 억지로 불렀지만 이제 목이 아프다.',
+    choices: [
+      { label: '음을 낮춰서 부른다', text: '낮은 노래도 좋다는 사람들이 생겼다. 이제 끝까지 웃으며 부른다.', fx: { body: 6, core: 6 }, log: '하쿠에게 맞춘 노래를 내 높이로 낮췄다' },
+      { label: '높은 부분만 하쿠에게 맡긴다', text: '그 부분이 나오자 객석에서 환호가 터졌다. 나보다 큰 환호였다.', fx: { buzz: 10, mental: -3 }, log: '높은 부분을 하쿠에게 맡겼다' },
+    ] },
+  { id: 'v_m4', ...voca, life: 0.8, flag: 'vself', gap: ['vself', 10], age: [36, 48], title: '하쿠로 시작한 신인', text: '하쿠의 노래를 만드는 신인이 찾아왔다. "저도 직접 불러 봐도 될까요?" 스무 살의 내가 하던 고민이다.',
+    choices: [
+      { label: '"한번 불러 봐요"', text: '신인은 떨면서 불렀다. 다음 달 공연의 첫 순서를 맡겼다.', fx: { charm: 4, fansP: 5 }, log: '하쿠로 시작한 신인에게 공연의 첫 순서를 맡겼다' },
+      { label: '"안 불러도 괜찮아요"', text: '신인의 얼굴이 환해졌다. 하쿠와 만든 다음 노래에 고맙다는 말이 적혀 있었다.', fx: { core: 7, mental: 5 }, log: '하쿠로 시작한 신인에게 안 불러도 괜찮다고 말했다' },
     ] },
 ];
 
@@ -74,6 +140,7 @@ const SWAP = {
   mk_fake: { 0: { w: '내 차례가 되자 지난 노래의 코드를 물었다. 가짜가 대답하지 못하고 조용히 펜을 내려놓았다.', l: '긴장해서 말을 더듬었다. 가짜가 "좋은 도전이었어요"라며 사인을 해 줬다. 가짜는 며칠 뒤에야 잡혔다.', wlog: '가짜의 사인회에 가서 진짜라고 증명했다' } },
   mk_last: { 0: { l: '가면이 머리카락에 걸려 다음 곡이 늦어졌다. 객석이 웃어 주어서 나도 웃었다.' }, 1: { label: '끝까지 쓰고 있는다' } },
   x_mask: { 0: { l: '가면이 머리카락에 걸려 다음 곡이 늦어졌다. 그래도 객석은 웃어 주었다.' }, 1: { label: '끝까지 쓰고 있는다' } },
+  toband: { 0: { label: '밴드를 하자고 한다', then: '앞으로 밴드의 보컬로 내가 노래한다' } },
   ten: { 2: { text: '옛 노래는 두 곡만 넣었다. 돌아보는 일은 20주년으로 미뤘다.', log: '10주년에 새 노래를 잔뜩 들려주었다' } },
   forty: { 1: { text: '공연을 절반으로 줄이고 아침에 걷기 시작했다. 밤에 잠이 잘 왔다.' } },
   fifty: { 0: { label: '몰래 연주자로 참여한다' } },
@@ -102,7 +169,7 @@ const SWAP = {
 export function ours(s, e) {
   const x = e && quiet(s) && SWAP[e.id];
   if (!x) return e;
-  const turn = (c, y) => (!y ? c : { ...c, label: y.label || c.label, ...(c.odds
+  const turn = (c, y) => (!y ? c : { ...c, label: y.label || c.label, then: y.then || c.then, ...(c.odds
     ? { win: { ...c.win, text: y.w || c.win.text, log: y.wlog || c.win.log }, lose: { ...c.lose, text: y.l || c.lose.text } }
     : { text: y.text || c.text, log: y.log || c.log }) });
   return { ...e, title: x.title || e.title, text: x.text || e.text, choices: e.choices.map((c, i) => turn(c, x[i])) };

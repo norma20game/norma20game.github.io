@@ -3,6 +3,7 @@ import * as G from './engine.js';
 import * as P from './pixel.js';
 import * as C from './calendar.js';
 import { PLAQUES } from './channel.js';
+import { singing } from './voca.js';
 
 const app = document.getElementById('app');
 const KEY = 'norma20.save';
@@ -56,14 +57,13 @@ const diffs = (list) => {
 /** 채널의 댓글 목록. 떠난 멤버는 글 없이 좋아요만 누른다 */
 const comments = (list) => `<ul class="says">${list.map((c) => `<li>${c.like ? `<small>공감 ${big(c.like)}</small>` : ''}<b>${esc(c.who)}</b><p>${c.text ? esc(c.text) : '<span class="soft">좋아요만 눌렀다</span>'}</p>${c.on ? `<small>${esc(c.on)}</small>` : ''}</li>`).join('')}</ul>`;
 /** 좋아요를 누르고 간 유명인 한 줄 */
-const starRow = (x) => `<div class="star"><b>${x.who}</b><small>좋아요를 눌렀다</small><p>${x.text}</p><p class="soft">${x.tip}</p></div>`;
 const relWord = (r) => (r >= 70 ? '믿는다' : r >= 45 ? '괜찮다' : r >= 25 ? '서먹하다' : '위태롭다');
 const top = (t = G.when(s), name = s.act) => `<header class="top"><b>${esc(name)}</b><span>${t}</span></header>`;
 const kid = (t) => top(t, s.name);
 /** 선택지 밑의 한 줄. 어린 시절은 적힌 만큼 그대로 자라서 숫자를, 어른은 재능에 따라 달라져서 방향만 보인다 */
 const gains = (list, exact) => list.map((x) => `<i class="${x.d < 0 ? 'down' : ''}">${x.label} ${exact ? `${x.d < 0 ? '−' : '+'}${num(Math.abs(x.d))}` : x.d < 0 ? '▼' : '▲'}</i>`).join(' ');
 const hintLine = (h, exact) => (h.win ? [['성공', h.win], ['실패', h.lose]] : [['', h.sure]]).filter(([, l]) => l.length).map(([t, l]) => `<em>${t ? `${t}: ` : ''}${gains(l, exact)}</em>`).join('');
-const choiceList = (e, act) => `<div class="foot choices">${e.choices.map((c, i) => `<button class="stub" data-do="${act}" data-i="${i}"><span>${esc(c.label)}${hintLine(c.hint, act === 'child')}</span><small>${c.odds || ''}</small></button>`).join('')}</div>`;
+const choiceList = (e, act) => `<div class="foot choices">${e.choices.map((c, i) => `<button class="stub" data-do="${act}" data-i="${i}"><span>${esc(c.label)}${c.then ? `<em class="then">${esc(c.then)}</em>` : ''}${hintLine(c.hint, act === 'child')}</span><small>${c.odds || ''}</small></button>`).join('')}</div>`;
 /** 큰 공연 동안 보이는 객석의 열기 */
 const hall = () => (G.onStage(s) ? `<div class="hall"><span>객석의 열기</span><b>${s.show.heat}</b><div class="goal" aria-hidden="true"><i style="width:${s.show.heat}%"></i></div></div>` : '');
 const next = (label, act = 'next') => `<div class="foot"><button class="btn" data-do="${act}">${label}</button></div>`;
@@ -147,7 +147,7 @@ const views = {
     return `<section class="screen act">${top()}
       ${px('pick', sel.at(-1) === 'promo' ? ui.video : sel.at(-1) || '', then.mental < 25 ? 'sad' : then.mental < 45 ? 'down' : 'flat', 200)}
       <div class="meters">${STAT.map((k) => meter(k, s[k], then[k])).join('')}</div>
-      <div class="purse"><span>통장 <b class="${s.money < 0 ? 'neg' : ''}">${yen(s.money)}</b></span>${s.members.length ? `<button class="crew" data-do="more" aria-expanded="${!!ui.more}">${ui.more ? '접기' : '멤버'}</button>` : ''}</div>
+      <div class="purse"><span>통장 <b class="${s.money < 0 ? 'neg' : ''}">${yen(s.money)}</b></span>${singing(s) ? `<span class="sings">노래 <b>${esc(singing(s))}</b></span>` : ''}${s.members.length ? `<button class="crew" data-do="more" aria-expanded="${!!ui.more}">${ui.more ? '접기' : '멤버'}</button>` : ''}</div>
       <div class="three"><div>팬<b>${cnt(s.fans, '명')}</b></div>${s.uploads.length || s.subs >= 1 ? `<button data-do="channel">구독자<b>${cnt(s.subs, '명')}</b></button>` : '<div class="none">구독자<b>영상 없음</b></div>'}<button data-do="insta">팔로워<b>${cnt(s.fol, '명')}</b></button></div>
       ${ui.more ? `<div class="sheet">${s.members.map((m) => `<div class="mate">${small('face', m.name)}<span><b>${esc(m.name)}</b><small>${m.part}, ${G.traitOf(m.trait).name}</small></span><em class="${m.rel < 25 ? 'neg' : ''}">${relWord(m.rel)}</em></div>`).join('')}</div>` : ''}
       ${G.family(s) ? `<p class="soft">${esc(G.family(s))}</p>` : ''}
@@ -220,6 +220,10 @@ const views = {
       <h2>밴드의 이름은?</h2><p class="prose">멤버가 생겼다. 이제 이름만 남았다.</p>
       <form class="stack naming" data-form="song"><label class="field">밴드 이름<input type="text" name="title" maxlength="14" autocomplete="off" placeholder="직접 짓기"></label>
       ${ideas(G.actIdeas(s))}<div class="foot"><button class="btn" disabled>이 이름으로 시작한다</button></div></form></section>`;
+    if (s.askVocal) return `<section class="screen stack">${top()}${px('pick', 'write', 'smile', 200)}
+      <h2>함께할 보컬의 이름은?</h2><p class="prose">앞으로 내가 만든 노래는 이 사람이 부른다.</p>
+      <form class="stack naming" data-form="song"><label class="field">보컬 이름<input type="text" name="title" maxlength="10" autocomplete="off" placeholder="직접 짓기"></label>
+      ${ideas(G.vocalIdeas(s))}<div class="foot"><button class="btn" disabled>이 사람과 함께한다</button></div></form></section>`;
     const i = G.unnamed(s), song = s.songs[i], done = s.phase === 'report' && s.report.song === i;
     return `<section class="screen stack">${top(done ? s.report.when : undefined)}${px('pick', 'write', 'smile', 200)}
       <h2>새 곡의 이름은?</h2><p class="prose">${done && s.report.video?.kind === 'mv' ? '곡이 완성됐다. 이 이름으로 뮤직비디오도 나간다.' : '곡이 완성됐다. 이제 이름만 남았다.'}</p>
@@ -242,7 +246,18 @@ const views = {
         <ul class="talk">${v.talk.map((t) => (t.who ? `<li><b>${esc(t.who)}</b><br>${esc(t.text) || '좋아요만 눌렀다'}</li>` : `<li>${t}</li>`)).join('')}</ul></div>` : ''}
       ${r.lines.map((t) => `<p>${esc(t)}</p>`).join('')}${r.ad ? `<p>지난 영상까지 모두 ${cnt(r.ad.views, '회')} 재생됐다. 광고로 ${yen(r.ad.money)}이 들어왔다.</p>` : ''}
       ${diffs(r.diff)}${r.heat?.length ? `<p class="heat"><b>화제</b>${r.heat.map((x) => `<span>${x.label} <i class="${x.d > 0 ? 'up' : 'down'}">${x.d > 0 ? '+' : '−'}${Math.abs(x.d)}</i></span>`).join('')}</p>` : ''}${r.posts ? `<div class="feed"><h3>별스타그램</h3>
-        ${r.star ? starRow(G.starOf(r.star)) : ''}${r.posts.map((p) => `<div><b>${esc(p.who)}</b><small>공감 ${big(p.like)}</small><p>${esc(p.text)}</p></div>`).join('')}</div>` : r.comment ? `<p class="quote">${r.comment}</p>` : ''}
+        ${r.posts.map((p) => `<div><b>${esc(p.who)}</b><small>공감 ${big(p.like)}</small><p>${esc(p.text)}</p></div>`).join('')}</div>` : r.comment ? `<p class="quote">${r.comment}</p>` : ''}
+      ${next('다음')}</section>`;
+  },
+
+  // 유명인이 좋아요를 누르고 간 날. 결과 화면 다음에 따로 뜬다
+  star: () => {
+    const r = s.report, x = G.starOf(r.star), n = s.liked.length;
+    return `<section class="screen stack turning">${top(r.when)}${px('event', 'n_like', 'smile')}<p class="tag">별스타그램 알림</p>
+      <div class="liked"><i aria-hidden="true">♥</i><p><b>${x.who}</b> 님이 내 글에 좋아요를 눌렀습니다.</p></div>
+      <p class="prose">${x.text}</p><p class="soft">누구일까? ${x.tip}.</p>
+      <p class="heat">${r.starFol > 0 ? `<span>팔로워 <i class="up">+${num(r.starFol)}</i></span>` : ''}<span>화제 <i class="up">+5</i></span></p>
+      <p class="soft">좋아요를 누르고 간 유명인 ${n}/${G.STAR_COUNT}명. 활동 화면에서 팔로워를 누르면 모두 볼 수 있어요.</p>
       ${next('다음')}</section>`;
   },
 
@@ -327,7 +342,7 @@ fit();
 
 /* ---------- 그리기와 입력 ---------- */
 function render(keep) {
-  const v = screen === 'game' ? (s.phase !== 'outcome' && G.asksName(s) ? 'naming' : (s.phase === 'act' && ui.page) || s.phase) : screen; // 새 곡은 이름을 정해야 다음으로 넘어간다
+  const v = screen === 'game' ? (s.phase !== 'outcome' && G.asksName(s) ? 'naming' : (s.phase === 'act' && ui.page) || (s.phase === 'report' && s.report.liked ? 'star' : s.phase)) : screen; // 새 곡은 이름을 정해야 다음으로 넘어간다
   document.body.dataset.route = (screen === 'game' && s.route) || '';
   document.body.dataset.view = v;
   document.querySelector('meta[name=theme-color]').content = v === 'title' ? '#110921' : '#ffffff';
@@ -393,7 +408,7 @@ const actions = {
   back: () => { ui.page = null; render(); },
   act: () => { held = false; seen = {}; G.spend(s, ui.picks, ui.video); go(); },
   idea: (d) => { const f = app.querySelector('[data-form=song]').elements.title; f.value = d.t; f.dispatchEvent(new Event('input', { bubbles: true })); },
-  next: () => { G.next(s); go(); },
+  next: () => { if (s.phase === 'report' && s.report.star && !s.report.liked) s.report.liked = true; else G.next(s); go(); }, // 좋아요를 받은 때에는 알림 화면을 먼저 보여 준다
   finish: () => { G.finish(s); go(); },
   choose: (d) => { G.choose(s, +d.i); go(); },
   other: () => {
@@ -425,7 +440,7 @@ app.addEventListener('submit', (ev) => {
   if (kind === 'name') { ui.name = val('name'); screen = 'home'; render(); }
   if (kind === 'band' && ui.part && ui.crew?.length === 2) { G.formBand(s, val('act'), ui.part, ui.crew); go(); }
   if (kind === 'solo' && ui.weapon != null) { G.formSolo(s, val('act'), ui.weapon); go(); }
-  if (kind === 'song' && val('title')) { if (s.askAct) G.nameAct(s, val('title')); else G.nameSong(s, G.unnamed(s), val('title')); go(); }
+  if (kind === 'song' && val('title')) { if (s.askAct) G.nameAct(s, val('title')); else if (s.askVocal) G.nameVocal(s, val('title')); else G.nameSong(s, G.unnamed(s), val('title')); go(); }
 });
 app.addEventListener('input', (ev) => { // 이름이 있어야 곡을 낼 수 있다
   const f = ev.target.closest('[data-form=song]');
