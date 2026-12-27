@@ -145,6 +145,8 @@ function newFans(f) {
   return x + (f - a) * (y - x) / (b - a);
 }
 export function upgrade(s) {
+  if (s.ending) tell(s); // 끝난 판도 지금의 결말 글로 보여 준다
+  for (const o of [s.untaken, s.lived]) if (o?.ending) o.ending.name = ENDINGS[o.ending.id].name;
   if (s.phase === 'report' && s.report?.song != null && !('named' in s.report)) { s.songs[s.report.song].fresh = true; s.report.named = true; } // 결과를 보기 전에 이름부터 정한다
   if (s.flags?.partner && !s.love) { // 이름도 결혼식도 없던 때의 저장. 아이 이야기를 고르던 중이면 결혼 이야기부터 한다
     s.love = { name: LOVES.find((x) => x !== s.name), from: '의자를 접어 주던' };
@@ -1402,24 +1404,44 @@ export function choose(s, i) {
 }
 
 /* ---------- 결말 ---------- */
+/* 이름은 "어떤 사람이 되었나", 줄은 "무엇을 이뤘나". 처음 보는 사람도 바로 알 수 있게 쓴다 */
 export const ENDINGS = {
-  dome: { name: '돔에 선 사람', line: '표 스무 장을 못 팔던 사람이, 표 오만 장을 팔았다.' },
-  era: { name: '한 시대의 목소리', line: '그 시절을 떠올리면 배경에 늘 이 노래가 흐른다.' },
-  reunion: { name: '다시 모인 사람들', line: '헤어진 시간은 길었다. 첫 음은 그대로였다.' },
-  owner: { name: '노르마 없는 가게', line: '오늘도 누군가의 첫 공연이다. 관객은 세 명, 사장까지 네 명.' },
-  longrun: { name: '오래 노래한 사람', line: '정상에 선 적은 없다. 그래도 끝까지 줄을 서서 표를 사는 사람들이 있었다.' },
-  teacher: { name: '의자 높이를 맞춰 주는 사람', line: '가르친 아이들 중 하나가, 어느 날 TV에 나왔다.' },
-  indie: { name: '인디의 이름', line: '아무도 만들어 주지 않은 자리를 직접 만들었다.' },
-  screen: { name: '화면 속의 사람', line: '수십만 명이 얼굴을 안다. 눈이 마주친 사람은 그보다 훨씬 적다.' },
-  onehit: { name: '그 노래 부른 사람', line: '이름은 몰라도 후렴은 다들 안다.' },
-  house: { name: '라이브하우스의 얼굴', line: '이 동네에서 음악 좀 듣는다면 한 번은 봤을 이름.' },
-  writer: { name: '이름이 작게 적히는 사람', line: '무대에서는 내려왔지만, 노래는 다른 사람의 목소리로 계속 나온다.' },
-  weekend: { name: '토요일의 밴드', line: '월요일이면 회사에 간다. 토요일이면 전부 모인다.' },
-  uploader: { name: '새벽의 업로더', line: '재생수 214회. 그중 누군가는 그 노래로 하루를 버텼다.' },
-  adult: { name: '보통의 어른', line: '이사할 때마다 기타를 버리지 못한다.' },
-  quit: { name: '여기까지', line: '그만두는 데에도 용기가 필요했다.' },
+  dome: { name: '돔에 선 사람', line: '표 스무 장을 못 팔던 사람이, 돔 공연의 표 오만 장을 팔았다.' },
+  era: { name: '한 시대를 대표한 목소리', line: '큰 사랑을 받았다. 그 시절을 떠올리면 다들 이 노래부터 흥얼거린다.' },
+  reunion: { name: '다시 모인 밴드', line: '은퇴하고 몇 년 뒤, 헤어졌던 멤버들과 다시 모였다. 첫 음은 그대로였다.' },
+  owner: { name: '라이브하우스 사장', line: '은퇴한 뒤 작은 라이브하우스를 열었다. 신인에게 표를 떠넘기지 않는 가게다.' },
+  longrun: { name: '꾸준히 사랑받은 메이저 뮤지션', line: '돔까지는 못 갔다. 그래도 메이저에서 활동하며, 끝까지 표를 사 주는 팬들을 얻었다.' },
+  teacher: { name: '음악 선생님', line: '아이들에게 음악을 가르쳤다. 그중 한 명이 가수가 되어 TV에 나왔다.' },
+  indie: { name: '인디 음악의 스타', line: '큰 음반사와 계약하지 않고, 스스로 공연을 열어 많은 팬을 모았다.' },
+  screen: { name: '영상으로 유명해진 사람', line: '공연장에 온 사람보다 영상을 본 사람이 훨씬 많다. 수십만 명이 얼굴을 안다.' },
+  onehit: { name: '한 곡으로 기억되는 뮤지션', line: '이름은 몰라도, 크게 퍼진 그 노래의 후렴은 다들 안다.' },
+  house: { name: '동네 라이브하우스의 스타', line: '전국에 이름을 알리지는 못했다. 그래도 라이브하우스에 다니는 사람이라면 다들 안다.' },
+  writer: { name: '다른 가수의 곡을 쓰는 사람', line: '무대에서 내려온 뒤로는, 내가 만든 노래를 다른 가수들이 부른다.' },
+  weekend: { name: '주말에만 모이는 밴드', line: '평일에는 각자 일을 한다. 토요일이면 모여서 우리끼리 합주한다.' },
+  uploader: { name: '혼자 노래를 올리던 사람', line: '크게 알려지지는 않았지만, 올린 영상은 누군가에게 닿았다.' },
+  adult: { name: '평범한 생활로 돌아간 사람', line: '음악으로 크게 이름을 알리지는 못했다. 그래도 가끔 옛 노래를 꺼내 듣는다.' },
+  quit: { name: '도중에 그만둔 사람', line: '마지막 공연까지 가지 않고, 음악을 그만두기로 했다.' },
 };
-const FACE = 300000; // 화면 속의 사람: 팬은 적은데 구독자가 이만큼이다
+const FACE = 300000; // 영상으로 유명해진 사람: 팬은 적은데 구독자가 이만큼이다
+/** 결말의 이름과 두 문장을 적는다. 예전에 끝난 저장을 열 때도 다시 적는다 */
+function tell(s) {
+  const e = s.ending, { id } = e;
+  Object.assign(e, ENDINGS[id]);
+  // 둘째 문장: 끝까지 섰는가, 전성기에 떠났는가, 아니면 헤어진 방식. 도중에 그만뒀거나 다시 모였으면 첫 문장으로 충분하다
+  e.how = ['quit', 'reunion'].includes(id) ? '' : HOW[s.flags.till58 ? 'till58' : s.prime ? 'prime' : s.how] || '';
+  if (id === 'dome' && s.flags.stadium) e.line = '표 스무 장을 못 팔던 사람이, 지붕 없는 스타디움에서 칠만 명과 노래했다.';
+  if (id === 'indie' && s.log.some((x) => x.text.startsWith('메이저 데뷔'))) e.line = '메이저 음반사를 나온 뒤, 인디로 활동하며 많은 팬과 함께했다.';
+  if (id === 'screen' && s.subs >= 1000000) e.line = e.line.replace('수십만', '백만');
+  if (id === 'uploader') e.line = s.views >= 1 ? `크게 알려지지는 않았지만, 올린 영상은 모두 합쳐 ${comma(Math.round(s.views))}회 재생됐다.` : '만든 노래를 거의 알리지 못했다. 노래는 아직 내 컴퓨터에 남아 있다.';
+}
+/** 무대에서 내려왔으면 그 뒤의 이야기를 보지 않고 끝낼 수 있다 */
+export const canFinish = (s) => !!s.how && !s.ending && s.phase === 'outcome' && s.queue.length > 1;
+export function finish(s) {
+  if (!canFinish(s)) return;
+  s.queue = [];
+  end(s, null);
+  s.phase = 'over';
+}
 function end(s, id) {
   if (s.ending) return;
   if (!id) {
@@ -1440,12 +1462,8 @@ function end(s, id) {
     else if (s.route === 'band' || (!hit && peak < 3500)) id = 'adult';
     else id = 'uploader';
   }
-  // 둘째 문장: 끝까지 섰는가, 전성기에 떠났는가, 아니면 헤어진 방식
-  const how = id === 'quit' ? '' : HOW[s.flags.till58 ? 'till58' : s.prime ? 'prime' : s.how] || '';
-  s.ending = { id, age: age(s), ...ENDINGS[id], how };
-  if (id === 'dome' && s.flags.stadium) s.ending.line = '표 스무 장을 못 팔던 사람이, 지붕 없는 곳에서 칠만 명과 노래했다.';
-  if (id === 'screen' && s.subs >= 1000000) s.ending.line = s.ending.line.replace('수십만', '백만');
-  if (id === 'uploader') s.ending.line = s.views >= 1 ? `재생수 모두 합쳐 ${comma(Math.round(s.views))}회. 그중 누군가는 그 노래로 하루를 버텼다.` : '올리지 못한 노래가 아직 컴퓨터에 있다. 하드디스크만 전부 들었다.';
+  s.ending = { id, age: age(s) };
+  tell(s);
   s.log.push({ t: when(s), text: ENDINGS[id].name });
 }
 

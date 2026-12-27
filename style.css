@@ -280,6 +280,7 @@ div.mine { margin-top: 8px; padding: 10px 14px; background: var(--fill); }
 
 /* 결말 */
 .ending h1 { font-size: 2.6rem; line-height: 1.15; }
+.ending h2 { color: var(--spot); font-size: 1.5rem; margin: 4px 0 8px; }
 .ending p:last-child { margin-top: 6px; }
 .ending + .nums { border-top: 2px dashed var(--rule); margin-left: -16px; margin-right: -16px; padding: 14px 16px 0; }
 .naming { flex: 1; display: flex; flex-direction: column; gap: 12px; }

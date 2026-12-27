@@ -2,7 +2,7 @@
 // 길(밴드/솔로) x 방식(생각하고/아무렇게나) 네 묶음을, 묶음마다 다시 여러 조각으로 나눠 동시에 돌린다.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { voice, dayStop, dayHint, newPerson, takeRoad, autoStep, currentEvent, childScene, otherRoad, ENDINGS } from '../src/engine.js';
+import { voice, dayStop, dayHint, newPerson, takeRoad, autoStep, currentEvent, childScene, otherRoad, ENDINGS, canFinish, finish } from '../src/engine.js';
 import { EVENTS, TURNING, CHILDHOOD, SIGNALS } from '../src/events.js';
 import * as teen from '../src/sparks.js';
 import * as days from '../src/days.js';
@@ -43,7 +43,7 @@ function runGroup({ route, smart, n, from = 0 }) {
     roads.add(`${r1}/${r2}`);
     sums.push(STATS.reduce((a, k) => a + s[k], 0));
     takeRoad(s, route);
-    let guard = 900, at26 = null, c = 0;
+    let guard = 900, at26 = null, c = 0, fin = 0;
     while (s.phase !== 'over' && guard--) {
       if (s.turn === 20 && at26 === null) at26 = s.fans;
       const before = ['act', 'days'].includes(s.phase) && s.turn;
@@ -54,12 +54,17 @@ function runGroup({ route, smart, n, from = 0 }) {
       if (before && s.phase === 'report' && s.turn >= 34) (track[s.turn] ||= []).push([s.body, s.fans / s.peak]);
       if (guard % 25 === 0) s = JSON.parse(JSON.stringify(s)); // 저장했다 불러와도 같은지
       check(s, seed);
+      if (canFinish(s)) { // 은퇴한 자리에서 바로 끝내도 결말이 제대로 나오는지
+        const o = JSON.parse(JSON.stringify(s)); finish(o); fin++;
+        if (o.phase !== 'over' || !o.ending?.line || (!o.ending.how && o.ending.id !== 'reunion') || (fin === 1 && o.ending.age !== o.retired) || /[{}]|undefined|null/.test(o.ending.line + o.ending.how)) fail(`${seed}: 바로 끝내기 ${JSON.stringify(o.ending)}`);
+      }
     }
+    if (s.retired && !fin) fail(`${seed}: 은퇴했는데 바로 끝낼 수 없음`);
     if (guard <= 0) fail(`${seed}: 끝나지 않음`);
     ends[s.ending.id] = (ends[s.ending.id] || 0) + 1;
     if (s.ending.id !== 'quit') {
-      if (!s.retired || s.retired < 42 || s.retired > 58 || s.ending.age !== 60 || !s.ending.how) fail(`${seed}: 은퇴 이상 ${s.retired}, ${s.ending.age}, ${s.how}`);
-      retire[s.retired] = (retire[s.retired] || 0) + 1; hows[s.ending.how] = (hows[s.ending.how] || 0) + 1;
+      if (!s.retired || s.retired < 42 || s.retired > 58 || s.ending.age !== 60 || (!s.ending.how && s.ending.id !== 'reunion')) fail(`${seed}: 은퇴 이상 ${s.retired}, ${s.ending.age}, ${s.how}`);
+      retire[s.retired] = (retire[s.retired] || 0) + 1; if (s.ending.how) hows[s.ending.how] = (hows[s.ending.how] || 0) + 1;
     }
     subs.push([s.peak, s.subs]); for (const x of s.regulars) names[x.id] = (names[x.id] || 0) + 1;
     fans26.push(at26 || 0); peaks.push(s.peak || 0); clicks.push(c);
