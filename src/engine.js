@@ -1067,7 +1067,7 @@ function dayFx(s, fx = {}, times = 1) {
 export function dayStop(s) {
   const t = s.days.stop;
   if (t.kind === 'plan') return { at: ['office', 'suit'], title: s.big === 'dome' ? '돔까지 가는 달력' : abroad(s) ? `${abroad(s).name} 투어 달력` : '투어 달력', text: '', choices: [] };
-  if (t.kind === 'show' && abroad(s)) return { at: ['stadium', '*'], title: `마지막 도시, ${abroad(s).last}`, text: `${abroad(s).venue}, ${comma(abroad(s).crowd)}석이 모두 찼다. 지나온 도시에서 받은 편지가 대기실 탁자에 쌓여 있다. 객석의 불이 꺼졌다.`, choices: [] };
+  if (t.kind === 'show' && abroad(s)) return { at: [abroad(s).bg, '-'], title: `마지막 도시, ${abroad(s).last}`, text: `${abroad(s).venue}, ${comma(abroad(s).crowd)}석이 모두 찼다. 지나온 도시에서 받은 편지가 대기실 탁자에 쌓여 있다. 이제 문 하나만 열면 무대다.`, choices: [] };
   if (t.kind === 'show' && s.big) return { at: [s.big === 'dome' ? 'arena' : 'stage', '*'], title: s.big === 'dome' ? '돔의 문이 열린다' : '마지막 도시', text: BIGDAY[s.big === 'dome' ? 'dome' : 'tour'][s.route === 'band' ? 0 : 1], choices: [] };
   if (t.kind === 'show') { const rest = norma(s) - (s.days.sold ?? 0), text = SHOWDAY[s.turn % SHOWDAY.length][rest > 0 ? 1 : 0]; return { at: ['stage', '*'], title: venue(s).name, text: text.replaceAll('{sold}', s.days.sold ?? 0).replaceAll('{rest}', rest).replaceAll('{quota}', norma(s)), choices: [] }; }
   if (t.kind === 'late') {

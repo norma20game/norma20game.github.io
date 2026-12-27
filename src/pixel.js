@@ -1,5 +1,6 @@
 // 장면 만들기. art 폴더의 배경 위에 인물을 겹친다.
 import { NAMES } from './engine.js';
+import { WORLD } from './world.js';
 
 // 그림 파일 이름. 멤버는 engine.js의 NAMES와 같은 순서다
 const MATES = ['sora', 'ren', 'mio', 'takumi', 'kai', 'yuzuki', 'nagi', 'aoi', 'ryo', 'shiori', 'kenji', 'fumi', 'chika', 'daiki'];
@@ -10,14 +11,14 @@ const FILES = {};
 const file = (n) => FILES[n] ||= Object.assign(new Image(), { src: `art/${n}.png` });
 /** 그림을 다 받을 때까지 기다린다. 하나가 실패해도 게임은 계속된다 */
 export const ready = (names) => Promise.all(names.map((n) => file(n).decode().catch(() => {})));
-const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'park', 'door', 'office', 'shop', 'hospital', 'arena', 'sea', 'dusk', 'market', 'bath', 'rain', 'field', 'stadium', 'downpour', 'festival', 'festeve'];
+const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'park', 'door', 'office', 'shop', 'hospital', 'arena', 'sea', 'dusk', 'market', 'bath', 'rain', 'field', 'stadium', 'downpour', 'festival', 'festeve', ...Object.values(WORLD).map((w) => w.bg)];
 const AGES = ['06', '16', '26', '40', '60'], MOODS = ['flat', 'smile', 'sad'], PLAYS = ['guitar', 'mic', 'keys'];
 const ICONS = ['practice', 'write', 'live', 'promo', 'work', 'rest', 'band', 'ticket', 'study']; // 활동과 달력의 아이콘. 64 x 64
 /** 다음 화면이 바로 뜨도록 나머지를 미리 받아 둔다 */
 export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), ...AGES.flatMap((a) => MOODS.map((m) => `me${a}_${m}`)), ...PLAYS.map((p) => `me26_${p}`), ...[...MATES, ...NPC, 'friend_teen'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
 
 const W = 384, CX = 125; // CX: 인물 그림에서 몸의 가운데
-const RIM = { stage: '#c9a2ff', arena: '#ffc2f0', street: '#ffc890', door: '#ffc890', room: '#ffc890', club: '#ffc890', music: '#ffd9a0', office: '#cfe0ff', dusk: '#ffc890', stadium: '#ffb48a', downpour: '#a9c8ff', festeve: '#ffc890' }; // 어두운 곳에서 몸 가장자리에 닿는 빛
+const RIM = { stage: '#c9a2ff', arena: '#ffc2f0', street: '#ffc890', door: '#ffc890', room: '#ffc890', club: '#ffc890', music: '#ffd9a0', office: '#cfe0ff', dusk: '#ffc890', stadium: '#ffb48a', downpour: '#a9c8ff', seoul: '#ffb0e6', london: '#ffe2b8', newyork: '#ffd48a', festeve: '#ffc890' }; // 어두운 곳에서 몸 가장자리에 닿는 빛
 const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
 function rim(img, color) { const [c, g] = layer(img.width, img.height); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return c; }
 
@@ -28,7 +29,7 @@ export async function paint(canvas, o) {
   const names = [...(place ? [`bg_${place}`] : []), ...people.map((p) => p.img)];
   if (!names.every((n) => file(n).complete)) await ready(names);
   const [c, g] = layer(w, h);
-  if (place && file(`bg_${place}`).width) g.drawImage(file(`bg_${place}`), -left, -Math.round((256 - h) * 0.65));
+  if (place && file(`bg_${place}`).width) g.drawImage(file(`bg_${place}`), -left, -Math.round((256 - h) * (o.view ? 0.05 : 0.65)));
   for (const p of people) {
     const im = file(p.img);
     if (!im.width) continue; // 받지 못한 그림은 건너뛴다
@@ -110,7 +111,7 @@ const PICK = { practice: ['club', 'play'], write: ['room'], live: ['stage', 'pla
   mv: ['arena', 'play'], cover: ['room'], short: ['street'], daily: ['club', 'all'], stream: ['room'] };
 
 export function eventScene(s, id, age, mood = 'flat') {
-  if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : s.show?.kind.startsWith('world') ? 'stadium' : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
+  if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : WORLD[s.show?.kind] ? WORLD[s.show.kind].bg : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
   if (id === 'r_show') return playing(s, age, mood, s.fans >= 70000 ? 'arena' : 'stage');
   let [place, who = '', pose = ''] = AT[id] || [s.route === 'solo' ? 'room' : 'club', '@'];
   if (place === 'festival' && s.phase === 'outcome') place = 'festeve'; // 무대가 끝나면 해가 진다
@@ -129,6 +130,7 @@ export function pickScene(s, k, age, mood = 'flat') {
 }
 /** 달력의 그림. at은 [장소, 함께 있는 사람], who는 이야기 속 멤버의 이름 */
 export function dayScene(s, { at: [place, with_ = ''], who }, age, mood = 'flat') {
+  if (with_ === '-') return { place, people: [], view: true }; // 월드 투어의 마지막 도시는 풍경부터 보여 준다. view: 건물이 잘리지 않게 하늘 쪽을 보인다
   if (with_ === '*') return playing(s, age, mood, place, place === 'stage');
   const name = who || s.members[0]?.name;
   return withOne(place, me(age, { mood }), with_ === '@' ? name && mate(name, age) : with_ ? npc(with_, age) : null);
@@ -136,7 +138,7 @@ export function dayScene(s, { at: [place, with_ = ''], who }, age, mood = 'flat'
 /** 이름을 짓는 화면 */
 export const nameScene = () => ({ place: 'park', people: [me(6, { mood: 'smile' })] });
 
-const END = { world: ['stadium', 'play'], dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };
+const END = { world: ['newyork', 'play'], dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };
 export function endScene(s) {
   const [spot, who, pose = ''] = END[s.ending.id], age = s.ending.age, place = s.ending.id === 'dome' && s.flags.stadium ? 'stadium' : spot;
   if (who === 'play' && s.retired && !['reunion', 'weekend'].includes(s.ending.id)) return playing(s, s.retired, 'smile', place); // 무대 위의 모습은 은퇴하던 날로 남긴다
