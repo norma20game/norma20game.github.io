@@ -2,7 +2,6 @@
 // ui는 app.js가 건네주는 조각들이다: esc, num, meter, top, hintLine
 import * as G from './engine.js';
 import { TOICON } from './days.js';
-import { TOWNS } from './grown.js';
 
 const STATS = ['mental', 'body', 'core', 'buzz'];
 const REST = ['play', 'write', 'stage', 'charm'];
@@ -13,7 +12,7 @@ const until = (s) => (s.turn >= 34 ? `${G.age(s) + 2}세` : s.turn >= 20 ? '새�
 /** '4월  라이브까지 31일' */
 function month(s) {
   if (!G.teen(s)) {
-    const d = s.days, list = G.daysOf(s), left = (s.big ? d.last : list.length) - d.day, name = s.big === 'dome' ? '돔 공연' : '마지막 도시';
+    const d = s.days, list = G.daysOf(s), left = (s.big ? d.last : list.length) - d.day, name = s.big === 'dome' ? '돔 공연' : G.abroad(s) ? `${G.abroad(s).last} 공연` : '마지막 도시';
     return `<h2>${list[now(s)].m}월</h2><p>${s.big ? (left > 0 ? `${name}까지 <b>${left}</b>${G.unit(s)}` : `이번 ${G.unit(s)}가 ${name}`.replace('달가', '달이')) : `${until(s)}까지 <b>${Math.max(0, left)}</b>${G.unit(s)}`}</p>`;
   }
   const d = s.days, x = G.daysOf(s)[now(s)], live = d.lives.find((i) => i >= d.day), left = live - d.day;
@@ -26,7 +25,7 @@ function cell(s, i) {
 }
 /** 어른의 한 칸. pick이면 비울 칸을 고르는 단추가 된다 */
 function block(s, i, pick) {
-  const d = s.days, p = d.plan[i], off = pick && d.off.includes(i), fresh = d.stop?.fresh?.indexOf(i) ?? -1, last = p === '라이브', name = p === '투어' ? TOWNS[d.towns[i]][0] : last && s.big ? (s.big === 'dome' ? '돔' : '마지막') : p;
+  const d = s.days, p = d.plan[i], off = pick && d.off.includes(i), fresh = d.stop?.fresh?.indexOf(i) ?? -1, last = p === '라이브', name = p === '투어' ? G.townOf(s, i)[0] : last && s.big ? (s.big === 'dome' ? '돔' : G.abroad(s)?.last || '마지막') : p;
   const c = [i < d.day && 'past', p && 'on', i === d.day && !pick && 'today', last && 'live', p === '투어' && 'town', off && 'off', fresh >= 0 && 'new'].filter(Boolean).join(' ');
   const inside = `${G.unit(s) === '달' ? `<u>${G.daysOf(s)[i].m}월</u>` : ''}${off ? '<img src="art/ic_rest.png" alt=""><small>쉼</small>' : p ? `<img src="art/ic_${last ? 'live' : TOICON[p]}.png" alt=""><small>${name}</small>` : ''}`;
   return pick && p && !last ? `<button class="${c}" data-do="off" data-i="${i}" aria-pressed="${off}">${inside}</button>` : `<i class="${c}" style="--n:${fresh}">${inside}</i>`;
@@ -88,7 +87,7 @@ export function stopped(s, ui) {
   const t = s.days.stop, e = G.dayStop(s), g = G.glance(s), head = `<div class="month"><div class="month-now">${month(s)}</div></div>`;
   if (t.kind === 'plan') {
     const n = s.days.off.length, towns = Object.keys(s.days.towns || {}).length + 1;
-    return `<section class="screen days stop">${ui.top()}${ui.px(84)}<div class="talk plan"><h2>${e.title}</h2><p class="prose">${s.big === 'dome' ? '한 해가 하룻밤을 향해 간다.' : `마지막 도시까지 모두 ${towns}곳을 돈다.`} 눌러서 쉴 칸을 <b>${G.REST_MAX}개까지</b> 비울 수 있다.${s.big === 'dome' ? ' 연습을 비우면 준비가 덜 된다.' : ' 도시를 비우면 올해는 그곳에 가지 않는다.'}</p></div>
+    return `<section class="screen days stop">${ui.top()}${ui.px(84)}<div class="talk plan"><h2>${e.title}</h2><p class="prose">${s.big === 'dome' ? '한 해가 하룻밤을 향해 간다.' : `마지막 도시${G.abroad(s) ? ` ${G.abroad(s).last}` : ''}까지 모두 ${towns}곳을 돈다.`} 눌러서 쉴 칸을 <b>${G.REST_MAX}개까지</b> 비울 수 있다.${s.big === 'dome' ? ' 연습을 비우면 준비가 덜 된다.' : ' 도시를 비우면 올해는 그곳에 가지 않는다.'}</p></div>
       <div class="cal weeks edit${G.unit(s) === '달' ? ' long' : ''}">${weeks(s, false, true)}</div><div class="foot"><button class="btn" data-do="depart">${n ? `${n}칸을 비우고 시작한다` : '비우지 않고 시작한다'}</button></div></section>`;
   }
   if (t.kind === 'show') return `<section class="screen days stop">${ui.top()}${ui.px(200)}${head}${calendar(s, true)}<div class="talk"><h2>${e.title}</h2><p class="prose">${ui.esc(e.text)}</p></div>

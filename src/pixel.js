@@ -102,6 +102,7 @@ const AT = {
   t_night: ['room'], t_twin: ['room'], t_one: ['room'], t_old: ['room'], t_claim: ['office', 'suit'], t_box: ['door'], t_cook: ['home', '@'], t_dot: ['park'],
   m_meeting: ['office', 'suit'], m_anime: ['room'], m_yearend: ['arena', 'star', 'mic'], m_renew: ['office', 'suit'], lb_baby: ['club', '@'], lb_move: ['street', '@'], lb_ill: ['hospital', '@'], ls_manager: ['office', 'suit'], ls_dinner: ['home'], ls_key: ['club', '', 'mic'], ls_wall: ['room'], ls_duet: ['stage', 'star', 'mic'],
   graduation: ['school'], tosolo: ['street', 'suit'], toband: ['club', 'rookie'], breakup: ['club', '*'], lostself: ['room'], leaving: ['street', '@'], burnout: ['room'], burnout2: ['room'], broke: ['street'], broke2: ['street'], dome: ['arena', 'suit'], round: ['arena', 'suit'], stadium: ['stadium', 'suit'], ten: ['office', 'suit'],
+  w1_ask: ['office', 'suit'], w2_ask: ['room'], w3_ask: ['office', 'suit'], n_wax: ['office', 'suit'], n_book: ['school', 'teacher'], n_movie: ['office', 'suit'], n_prize: ['arena', 'star'], n_disguise: ['street', 'fan'], n_rookie: ['door', 'rookie'], n_like: ['room'],
   j_drink: ['door', 'friend'], j_taiban: ['stage', 'star'], j_cheki: ['stage', 'fan'], j_oneman: ['club', '*'], j_acsta: ['room'], j_color: ['club', '@'], j_fanname: ['room'], j_lottery: ['room'], j_karaoke: ['room', '', 'mic'], j_shop: ['music', 'fan'], j_onetake: ['room', '', 'mic'], j_voca: ['room'], j_tour: ['office', 'suit'], j_tour2: ['office', 'suit'], j_tv: ['arena', 'star'], j_countdown: ['arena', '*'], ask: ['office', 'suit'], askroom: ['room'], askhome: ['home'], askguest: ['park'], askclub: ['club', 'boss'], j_release: ['street', '*'], j_edition: ['office', 'suit'], j_chart: ['music'], j_towel: ['stage', '*'], j_nightbus: ['stage', 'fan'], j_cafe: ['street', 'fan'], j_flower: ['door'], j_ema: ['park'], j_postcard: ['room'], j_theory: ['room'], j_utaite: ['room'], j_timetable: ['festival', '*'], j_bon: ['market', '', 'mic'], j_chorus: ['school'], j_citypop: ['dusk'], j_vinyl: ['music'],
   thirty: ['home'], forty: ['office', 'rookie'], reunion: ['room'], fifty: ['office', 'rookie'], major: ['office', 'suit'],
 };
@@ -109,7 +110,7 @@ const PICK = { practice: ['club', 'play'], write: ['room'], live: ['stage', 'pla
   mv: ['arena', 'play'], cover: ['room'], short: ['street'], daily: ['club', 'all'], stream: ['room'] };
 
 export function eventScene(s, id, age, mood = 'flat') {
-  if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
+  if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : s.show?.kind.startsWith('world') ? 'stadium' : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
   if (id === 'r_show') return playing(s, age, mood, s.fans >= 70000 ? 'arena' : 'stage');
   let [place, who = '', pose = ''] = AT[id] || [s.route === 'solo' ? 'room' : 'club', '@'];
   if (place === 'festival' && s.phase === 'outcome') place = 'festeve'; // 무대가 끝나면 해가 진다
@@ -135,7 +136,7 @@ export function dayScene(s, { at: [place, with_ = ''], who }, age, mood = 'flat'
 /** 이름을 짓는 화면 */
 export const nameScene = () => ({ place: 'park', people: [me(6, { mood: 'smile' })] });
 
-const END = { dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };
+const END = { world: ['stadium', 'play'], dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };
 export function endScene(s) {
   const [spot, who, pose = ''] = END[s.ending.id], age = s.ending.age, place = s.ending.id === 'dome' && s.flags.stadium ? 'stadium' : spot;
   if (who === 'play' && s.retired && !['reunion', 'weekend'].includes(s.ending.id)) return playing(s, s.retired, 'smile', place); // 무대 위의 모습은 은퇴하던 날로 남긴다

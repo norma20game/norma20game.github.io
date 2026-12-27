@@ -2,10 +2,11 @@
 // 상태는 모두 JSON으로 저장 가능한 값이고, 난수도 상태 안의 시드로 굴린다.
 import { EVENTS, TURNING, HOMES, NATURES, CHILDHOOD, SIGNALS, LAST_SHOW, HOW } from './events.js';
 import { SHOWS, SHOW_SCENES, SHOW_MIDDLE, NIGHTS } from './shows.js';
-import { LESSONS, GEAR } from './shop.js';
+import { LESSONS, GEAR, SPLURGE } from './shop.js';
+import { WORLD } from './world.js';
 import { VIDEOS, PLAQUES, REGULARS } from './channel.js';
 import { BY_TITLE, TALK, ANY, NOW, VOICE } from './comments.js';
-import { SAY, CHAT, HANDLES } from './sns.js';
+import { SAY, CHAT, HANDLES, STARS } from './sns.js';
 
 import { SPARKS as TEEN_SPARKS } from './sparks.js';
 import { POSTS, KINDS, SKIP } from './posts.js';
@@ -120,7 +121,7 @@ export function josa(word, kind) {
 function fill(s, text) {
   const best = bestSong(s), clip = oldClip(s, 0);
   const dict = { clip: clip ? uploadTitle(s, clip).replaceAll("'", '') : '첫 영상', me: s.name, act: s.act || s.name, m: s.target || '멤버', o: s.other || '멤버', song: best ? best.title : '제목 없는 데모', old: s.oldBand || '옛 밴드',
-    who: s.love?.name || LOVES[0], love: s.love?.from || '의자를 접어 주던', venue: venue(s).name, crowd: comma(s.lastCrowd || 0), quota: s.route ? norma(s) : 0, we: s.route === 'solo' ? '나' : '우리' };
+    star: starOf(s.liked?.at(-1))?.who || '어느 가수', who: s.love?.name || LOVES[0], love: s.love?.from || '의자를 접어 주던', venue: venue(s).name, crowd: comma(s.lastCrowd || 0), quota: s.route ? norma(s) : 0, we: s.route === 'solo' ? '나' : '우리' };
   return text.replace('{place}', LAST_SHOW[VENUES.indexOf(venue(s))]).replace(/\{(\w+)(?::([가-힣]+))?\}/g, (_, k, j) => (j === '이' && dict[k] === '나' ? '내가' : j ? josa(dict[k], j) : dict[k]));
 }
 export const bestSong = (s) => s.songs.reduce((a, b) => (!a || b.q > a.q ? b : a), null);
@@ -378,9 +379,9 @@ function openShow(s, kind) {
   const show = SHOWS[kind], can = SHOW_MIDDLE.filter((e) => (!e.at || e.at.includes(kind)) && fits(s, e));
   const own = can.filter((e) => e.at?.length === 1), rest = can.filter((e) => !own.includes(e)); // 이 공연에만 있는 장면은 꼭 나온다
   const fresh = [...sample(s, rest.filter((e) => !s.seen.includes(e.id)), 2), ...sample(s, rest, 2)]; // 다른 공연에서 못 본 장면이 먼저다
-  const middle = [...new Set([...own, ...fresh])].slice(0, 2);
+  const middle = [...new Set([...own, ...fresh])].slice(0, WORLD[kind] ? 3 : 2).sort((a, b) => !!a.late - !!b.late); // late는 앙코르 바로 앞에 온다
   const people = show.crowd || Math.round(clamp(crowd(s, 1.3), 20, venue(s).cap));
-  s.show = { kind, crowd: people, heat: Math.round(8 + s.stage * 0.15), small: people < 8000 };
+  s.show = { kind, crowd: people, heat: Math.round(8 + s.stage * 0.15) + (has(s, 'drone') ? 8 : 0), small: people < 8000 };
   s.maxCrowd = Math.max(s.maxCrowd, people);
   s.queue.splice(1, 0, ...[`x_open_${kind}`, ...middle.map((e) => e.id), 'x_encore'].map((id) => ({ id, big: true })));
 }
@@ -435,7 +436,8 @@ function goSolo(s) {
 }
 function addSong(s, bonus = 0) {
   const help = s.members.reduce((n, m) => n + (traitOf(m.trait).write || 0), 0);
-  const q = clamp(s.write * 0.62 + s.play * 0.14 + help + bonus + by(s, 'song', 0) + (has(s, 'studio') ? 3 : 0) + range(s, 0, 28), 5, 99);
+  const q = clamp(s.write * 0.62 + s.play * 0.14 + help + bonus + by(s, 'song', 0) + (has(s, 'studio') ? 3 : 0) + (s.boost || 0) + range(s, 0, 28), 5, 99);
+  delete s.boost;
   let title;
   do title = `${pick(s, TITLE_A)} ${pick(s, TITLE_B)}`; while (s.songs.some((x) => x.title === title) && s.songs.length < 60);
   const song = { title, q: Math.round(q), hit: false, t: when(s), fresh: true }; // fresh: 아직 이름을 정하지 않았다. title은 그동안 쓸 이름이다
@@ -530,8 +532,9 @@ function doLive(s, r) {
   s.mental += (sold < quota ? -8 : 1) - size * PACE.nerve;
   s.core = clamp(s.core + (sold < quota ? -2 : 4), 0, 100);
   if (!s.flags.firstLive) { s.flags.firstLive = true; s.log.push({ t: when(s), text: `첫 라이브. 관객 ${sold}명` }); }
-  if (sold >= v.cap && s.big !== 'dome' && !s.flags['full' + v.cap]) { s.flags['full' + v.cap] = true; s.log.push({ t: when(s), text: `${v.name} 매진` }); }
-  r.live = s.big === 'dome' ? { venue: '돔', sold: DOME, quota: 40000, cap: DOME, price: v.price, mine, people } : { venue: v.name, sold, quota, cap: v.cap, price: v.price, mine, people };
+  const far = abroad(s);
+  if (sold >= v.cap && s.big !== 'dome' && !far && !s.flags['full' + v.cap]) { s.flags['full' + v.cap] = true; s.log.push({ t: when(s), text: `${v.name} 매진` }); }
+  r.live = s.big === 'dome' ? { venue: '돔', sold: DOME, quota: 40000, cap: DOME, price: v.price, mine, people } : far ? { venue: far.venue, sold: far.crowd, quota: Math.round(far.crowd * 0.8), cap: far.crowd, price: v.price, mine, people } : { venue: v.name, sold, quota, cap: v.cap, price: v.price, mine, people };
 }
 
 /* ---------- 채널 ---------- */
@@ -766,7 +769,22 @@ function whisper(s, r) {
   }
   for (const k of about) heat(s, r, SAY[k].why, SAY[k].buzz);
   r.posts = posts;
+  starLike(s, r);
 }
+/** 팔로워가 모이면 유명인이 가끔 좋아요를 누르고 간다. 한 사람은 한 번만 온다 */
+export const likers = (s) => (s.liked || []).map((id) => STARS.find((x) => x.id === id));
+export const STAR_COUNT = STARS.length;
+function starLike(s, r) {
+  const list = STARS.filter((x) => s.fol >= x.at && !s.liked?.includes(x.id));
+  if (!list.length || rnd(s) >= 0.4) return;
+  const x = list[0];
+  (s.liked ||= []).push(x.id);
+  apply(s, { folP: 3 });
+  heat(s, r, '유명인의 좋아요', 5);
+  r.star = x.id;
+  if (s.liked.length === 1) s.log.push({ t: when(s), text: '유명한 가수가 별스타그램에 좋아요를 누르고 갔다' });
+}
+export const starOf = (id) => STARS.find((x) => x.id === id);
 
 /* ---------- 가게. 물건은 shop.js에 있다 ---------- */
 const has = (s, id) => !!s.gear?.includes(id);
@@ -785,15 +803,31 @@ export function shop(s) {
     gain(t, x, gear);
     const up = Object.keys(x.fx).map((k) => ({ label: LABEL[k], d: Math.round(t[k]) - Math.round(s[k]) })), own = gear && has(s, x.id);
     const off = own ? '' : !gear && s.lesson === s.turn ? '이번에는 이미 배웠다' : s.money < price ? `${comma(Math.ceil(price - s.money))}엔 모자라다` : !gear && up.every((u) => u.d <= 0) ? '지금은 더 오르지 않는다' : '';
-    return { id: x.id, name: x.name, price, up, more: x.more || '', own, off };
+    return { id: x.id, name: x.name, price, up, more: (x.more || '').replace('{core}', josa(coreLabel(s), '이')), own, off };
   };
-  return { lessons: LESSONS.map((x) => show(x, false)), gear: GEAR.map((x) => show(x, true)) };
+  const star = famous(s), wide = (x) => { // 크게 쓰기는 사건처럼 여러 가지가 한꺼번에 바뀐다. 복사본으로 미리 해 본다
+    const t = JSON.parse(JSON.stringify({ ...s, fork: null, log: [], report: null })), price = lessonPrice(s, x);
+    splurge(t, x);
+    return { id: x.id, name: x.name, price, up: diff(snap(s), t), more: x.more || '', off: s.splurged === s.turn ? '이번에는 이미 크게 썼다' : x.boost && s.boost ? '다음 새 곡을 기다리고 있다' : s.money < price ? `${comma(Math.ceil(price - s.money))}엔 모자라다` : '' };
+  };
+  return { lessons: LESSONS.map((x) => show(x, false)), gear: GEAR.filter((x) => !x.star || star).map((x) => show(x, true)), splurge: star ? SPLURGE.map(wide) : [] };
+}
+/** 아레나에 설 만큼 유명해진 적이 있는가 */
+export const famous = (s) => Math.max(s.peak || 0, s.fans) >= VENUES.at(-1).need;
+function splurge(s, x) {
+  const { fans } = s, first = x.fx.flag && !s.flags[x.fx.flag];
+  apply(s, x.fx);
+  s.body = Math.min(s.body, bodyMax(s));
+  if (x.boost) s.boost = x.boost;
+  hear(s, s.fans - fans);
+  if (x.log && first) s.log.push({ t: when(s), text: x.log });
 }
 /** 산다. 산 뒤에 보일 한 줄을 돌려준다. 살 수 없으면 아무 일도 일어나지 않는다 */
 export function buy(s, kind, id) {
-  const gear = kind === 'gear', x = (gear ? GEAR : LESSONS).find((v) => v.id === id), item = shop(s)[kind].find((v) => v.id === id);
-  if (s.phase !== 'act' || item.off || item.own) return '';
+  const gear = kind === 'gear', x = { gear: GEAR, lessons: LESSONS, splurge: SPLURGE }[kind].find((v) => v.id === id), item = shop(s)[kind].find((v) => v.id === id);
+  if (s.phase !== 'act' || !item || item.off || item.own) return '';
   s.money -= item.price;
+  if (kind === 'splurge') { splurge(s, x); s.splurged = s.turn; return x.text; }
   gain(s, x, gear);
   if (gear) (s.gear ||= []).push(id); else s.lesson = s.turn;
   if (x.log) s.log.push({ t: when(s), text: x.log });
@@ -845,23 +879,24 @@ export function act(s, picks, kind) {
   rate(s, r);
   if (d?.towns) {
     const n = Object.keys(d.towns).length + 1, all = Math.round(d.seen + r.live.sold);
-    s.flags.toured = true;
-    r.lines.unshift(`도시 ${n}곳을 돌았다. 모두 ${comma(all)}명이 왔다.`);
-    s.log.push({ t: when(s), text: `도시 ${n}곳을 도는 투어. 관객 모두 ${comma(all)}명` });
+    const far = abroad(s), where = far ? `${far.name} ` : '';
+    if (!far) s.flags.toured = true;
+    r.lines.unshift(`${where}도시 ${n}곳을 돌았다. 모두 ${comma(all)}명이 왔다.`);
+    s.log.push({ t: when(s), text: `${where}도시 ${n}곳을 도는 투어. 관객 모두 ${comma(all)}명` });
   }
   // 살아 있는 것만으로 드는 것들
   const L = scale(s), f = s.flags;
   if (age(s) >= 19) s.money -= (age(s) < 26 ? 120000 : 170000) * L; // 반년 생활비. 자리를 잡기 전에는 적게 쓴다
-  const royalty = s.songs.length ? s.fans * PACE.royalty * L * (s.route === 'band' ? 0.6 : 1) * (f.major ? 0.7 : 1) : 0;
+  const royalty = s.songs.length ? s.fans * PACE.royalty * L * (s.route === 'band' ? 0.6 : 1) * (f.major ? 0.7 : 1) * (has(s, 'label') ? 1.2 : 1) : 0;
   const side = ((f.teach ? 110000 : 0) + (f.owner ? 90000 : 0) + (f.producer && picks.includes('write') ? 260000 : 0)) * L;
   const passive = Math.round((royalty + side) / 100) * 100;
   income(s, passive);
   if (passive >= 10000) r.lines.push(`${side ? '노래와 다른 일로' : '노래에서'} ${comma(passive)}엔이 들어왔다.`);
   s.body = clamp(s.body + 5, 0, bodyMax(s)); s.mental = clamp(s.mental + (has(s, 'house') ? 3 : 0) + (teen(s) ? TEEN.calm : 0), 0, 100);
-  s.core = clamp(s.core - (s.route === 'band' ? 5 : 4), 0, 100);
+  s.core = clamp(s.core - (s.route === 'band' ? 5 : 4) + (has(s, 'hall') ? 3 : 0), 0, 100);
   s.members.forEach((m) => { m.rel = clamp(m.rel - 2, 0, 100); });
   temper(s, before);
-  s.buzz *= by(s, 'cool', 0.62) + linger(s); s.fans *= (age(s) < 35 ? 0.95 : 0.9) - over40(s) * FADE.fans - (s.fans > 20000 ? HYPE.cold * Math.max(0, HYPE.full - hype(s)) : 0); // 유행은 세대를 따라 멀어진다
+  s.buzz *= by(s, 'cool', 0.62) + linger(s); s.fans *= (age(s) < 35 ? 0.95 : 0.9) + (has(s, 'museum') ? 0.03 : 0) - over40(s) * FADE.fans - (s.fans > 20000 ? HYPE.cold * Math.max(0, HYPE.full - hype(s)) : 0); // 유행은 세대를 따라 멀어진다
   s.peak = Math.max(s.peak || 0, s.fans);
   meetRegulars(s);
   whisper(s, r);
@@ -899,7 +934,11 @@ export function spend(s, picks, kind) {
   if (s.big && !picks.includes('live')) picks = ['live', picks[0]];
   return (teen(s) ? openDays : openWeeks)(s, picks, kind);
 }
-export const goalName = (s) => ({ tour: '투어 준비', tour2: '투어 준비', dome: '돔 준비' })[s.big] || GOALS[s.days.goal];
+/** 월드 투어의 해면 그 투어가 도는 곳. 아니면 undefined */
+export const abroad = (s) => WORLD[s.big];
+/** 달력에서 i번째 칸에 가는 도시 */
+export const townOf = (s, i) => (abroad(s)?.towns || TOWNS)[s.days.towns[i]];
+export const goalName = (s) => ({ world: '투어 준비', world2: '투어 준비', world3: '투어 준비', tour: '투어 준비', tour2: '투어 준비', dome: '돔 준비' })[s.big] || GOALS[s.days.goal];
 const HALF = {};
 /** 이번 차례의 칸들. 고등학생은 하루(d일), 어른은 한 주(w주), 마흔부터는 한 달(y는 몇 번째 해). 봄은 4월부터 9월, 가을은 10월부터 3월까지 */
 export function daysOf(s) {
@@ -942,11 +981,12 @@ function openWeeks(s, picks, kind) {
     const tour = s.big !== 'dome', last = d.last = Math.round(n * (tour ? 0.88 : 0.9));
     d.lives = [last]; d.goal = 'live'; d.ready = 10; d.off = [];
     if (tour) {
-      const count = s.turn < 20 ? 4 : 7, stop = Array.from({ length: count }, (_, k) => Math.round(n * (0.3 + 0.58 * k / count))), names = sample(s, TOWNS.map((x, k) => k), count);
+      const far = abroad(s), count = s.turn < 20 ? 4 : far ? 6 : 7, stop = Array.from({ length: count }, (_, k) => Math.round(n * (0.3 + 0.58 * k / count))), names = far ? far.towns.map((x, k) => k) : sample(s, TOWNS.map((x, k) => k), count);
       for (let i = 0; i < last; i++) plan[i] = i < stop[0] ? ['', together, '녹음', together][i % 4] : i % 2 ? '방송' : '';
       d.towns = {}; d.seen = 0;
       stop.forEach((i, k) => { plan[i] = '투어'; d.towns[i] = names[k]; });
-      d.stops = { big0: Math.round(stop[0] / 2), big1: stop[Math.floor(count / 3)] + 1, big2: stop[count - 2] + 1 };
+      d.stops = far ? Object.fromEntries(STORIES.filter((x) => x.big === s.big).map((x) => [`big_${x.id}`, x.town == null ? Math.round(stop[0] / 2) : stop[x.town]]))
+        : { big0: Math.round(stop[0] / 2), big1: stop[Math.floor(count / 3)] + 1, big2: stop[count - 2] + 1 };
     } else {
       for (let i = 0; i < last; i++) plan[i] = i < n * 0.14 ? ['', '작곡', '작곡', '작곡'][i % 4] : i < n * 0.3 ? ['녹음', '녹음', '', '녹음'][i % 4] : [together, '방송', '', together][i % 4];
       d.stops = { big0: Math.round(n * 0.17), big1: Math.round(n * 0.5), big2: last - (n > 24 ? 9 : 6) };
@@ -987,25 +1027,27 @@ export function domeSold(s) {
 }
 /** 도시 한 곳의 공연 */
 function visit(s, i) {
-  const d = s.days, [, name, line] = TOWNS[d.towns[i]], came = crowd(s, range(s, 0.75, 1.3)), fans = s.fans;
+  const d = s.days, [, name, line, cap] = townOf(s, i), came = cap ? Math.round(clamp(s.fans * 0.08 * range(s, 0.75, 1.3), 3000, cap)) : crowd(s, range(s, 0.75, 1.3)), fans = s.fans;
   d.seen += came;
-  dayFx(s, { fansP: 1.5, stage: 0.8, body: -1.9, money: s.big === 'tour2' ? 120000 : 40000 }, s.turn < 20 ? 1.6 : 1);
+  if (cap) s.maxCrowd = Math.max(s.maxCrowd, came);
+  dayFx(s, { fansP: 1.5, stage: 0.8, body: has(s, 'jet') ? -0.95 : -1.9, money: cap ? came * 100 : s.big === 'tour2' ? 120000 : 40000, ...(cap && { folP: 1 }) }, s.turn < 20 && !cap ? 1.6 : 1);
   hear(s, s.fans - fans);
   d.note = { day: i, text: `${name}, ${comma(came)}명. ${line}`, at: ['stage', '*'] };
 }
-/** 마지막 날 무대에 오른다. 돔은 장면을 하나씩 고르는 큰 공연으로 이어진다 */
+/** 마지막 날 무대에 오른다. 돔과 월드 투어는 장면을 하나씩 고르는 큰 공연으로 이어진다 */
 export function goStage(s) {
   const d = s.days;
-  if (s.big !== 'dome') return endDays(s);
+  const far = abroad(s);
+  if (s.big !== 'dome' && !far) return endDays(s);
   d.stop = null; d.played = true;
   s.queue = [];
-  openShow(s, 'dome');
+  openShow(s, s.big);
   s.show.heat = clamp(Math.round(s.show.heat + (d.ready - USUAL) * 0.3), 0, 100); // 준비한 만큼 뜨겁게 시작한다
   const { fans, buzz } = s;
-  apply(s, { flag: 'dome', fansP: 12, mental: 8, core: 6 });
+  apply(s, { flag: far ? far.done : 'dome', fansP: 12, mental: 8, core: 6 });
   hear(s, s.fans - fans);
   d.heat += s.buzz - buzz;
-  s.log.push({ t: when(s), text: '돔에 섰다' });
+  s.log.push({ t: when(s), text: far ? `${far.venue}에 섰다. 관객 ${comma(far.crowd)}명` : '돔에 섰다' });
   return next(s);
 }
 const TRAIN = ['합주', '연습', '작곡', '촬영', '녹음']; // 준비가 되는 날들
@@ -1024,7 +1066,8 @@ function dayFx(s, fx = {}, times = 1) {
 /** 지금 멈춰 있는 이야기. 뒷이야기면 처음에 고른 쪽의 later다 */
 export function dayStop(s) {
   const t = s.days.stop;
-  if (t.kind === 'plan') return { at: ['office', 'suit'], title: s.big === 'dome' ? '돔까지 가는 달력' : '투어 달력', text: '', choices: [] };
+  if (t.kind === 'plan') return { at: ['office', 'suit'], title: s.big === 'dome' ? '돔까지 가는 달력' : abroad(s) ? `${abroad(s).name} 투어 달력` : '투어 달력', text: '', choices: [] };
+  if (t.kind === 'show' && abroad(s)) return { at: ['stadium', '*'], title: `마지막 도시, ${abroad(s).last}`, text: `${abroad(s).venue}, ${comma(abroad(s).crowd)}석이 모두 찼다. 지나온 도시에서 받은 편지가 대기실 탁자에 쌓여 있다. 객석의 불이 꺼졌다.`, choices: [] };
   if (t.kind === 'show' && s.big) return { at: [s.big === 'dome' ? 'arena' : 'stage', '*'], title: s.big === 'dome' ? '돔의 문이 열린다' : '마지막 도시', text: BIGDAY[s.big === 'dome' ? 'dome' : 'tour'][s.route === 'band' ? 0 : 1], choices: [] };
   if (t.kind === 'show') { const rest = norma(s) - (s.days.sold ?? 0), text = SHOWDAY[s.turn % SHOWDAY.length][rest > 0 ? 1 : 0]; return { at: ['stage', '*'], title: venue(s).name, text: text.replaceAll('{sold}', s.days.sold ?? 0).replaceAll('{rest}', rest).replaceAll('{quota}', norma(s)), choices: [] }; }
   if (t.kind === 'late') {
@@ -1046,7 +1089,7 @@ export function dayStop(s) {
       choices: sparkChoices(s, e).map((c, i) => ({ ...c, ...(c.add?.[0] === '연습' && s.route === 'band' && { add: ['합주', c.add[1]] }), label: say(c.label), text: c.odds ? (t.pick === i ? say(c[t.won ? 'win' : 'lose'].text) : '') : c.who ? crewOf(s, fill({ ...s, target: c.who }, c.text)) : say(c.text) })) };
   }
   const top = STORIES.find((x) => x.id === t.id), e = t.branch == null ? top : top.choices[t.branch].later;
-  return { at: e.at, ...(e !== top && { ago: `전에 '${crewOf(s, fill(s, top.choices[t.branch].label))}'를 골랐다` }), title: fill(s, e.title), text: crewOf(s, fill(s, e.text)), choices: e.choices.map((c) => ({ ...c, label: crewOf(s, fill(s, c.label)), text: crewOf(s, fill(s, c.text)) })) };
+  return { at: e.at, ...(e !== top && { ago: `전에 '${crewOf(s, fill(s, top.choices[t.branch].label))}'를 골랐다` }), title: fill(s, e.title), text: crewOf(s, fill(s, e.text)), choices: e.choices.map((c, i) => ({ ...c, label: crewOf(s, fill(s, c.label)), text: c.odds ? (t.pick === i ? crewOf(s, fill(s, c[t.won ? 'win' : 'lose'].text)) : '') : crewOf(s, fill(s, c.text)) })) };
 }
 /** 메시지를 내가 답할 차례까지 펼친다. said는 지금까지 고른 답장의 번호, ask는 지금 고를 수 있는 답장이다 */
 function talk(lines, said, name, say) {
@@ -1101,7 +1144,7 @@ const sparkChoices = (s, e) => (e.mates ? s.members.map((m) => ({ ...e.mates[m.t
 function openStop(s, kind) {
   const d = s.days;
   if (kind.startsWith('big')) { // 큰 해의 이야기는 적힌 차례대로 나온다
-    const e = STORIES.find((x) => x.big === s.big && (!x.route || x.route === s.route) && !(s.stories ||= []).includes(x.id) && (!x.hand || s.members.some(plays)) && (!x.choices.some((c) => c.cancel) || nextTown(s) != null));
+    const e = kind[3] === '_' ? STORIES.find((x) => x.id === kind.slice(4) && (x.town == null || d.towns[d.day] != null) && !(s.stories ||= []).includes(x.id)) : STORIES.find((x) => x.big === s.big && (!x.route || x.route === s.route) && !(s.stories ||= []).includes(x.id) && (!x.hand || s.members.some(plays)) && (!x.choices.some((c) => c.cancel) || nextTown(s) != null));
     if (!e) return false;
     s.stories.push(e.id);
     s.target = s.members.length ? pick(s, s.members.filter((m) => !e.hand || plays(m))).name : null;
@@ -1225,7 +1268,7 @@ export function dayHint(s, c) {
     if (c.swap) { const n = swappable(s, c).length; if (n) { plan.push(`${c.swap[0]} ${josa(n + per, '을')} ${josa(c.swap[1], '으로')}`); plus(extraOf(s, c.swap[1]), n); plus({ ready: -s.days.step }, n); } }
     if (c.add) { const n = spare(s, c).length; if (n) { plan.push(`${c.add[0]} ${n}${per} 추가`); plus(extraOf(s, c.add[0]), n); } }
     if (c.fill) { const at = refill(s, c), name = s.route === 'band' && c.fill[0] === '연습' ? '합주' : c.fill[0]; if (at.length) { plan.push(`남은 ${josa(at.length + per, '을')} ${josa(name, '으로')}`); plus(extraOf(s, name), at.length); plus({ ready: -s.days.step }, at.filter((x) => TRAIN.includes(s.days.plan[x])).length); } }
-    if (c.cancel) { const x = nextTown(s); if (x != null) { plan.push(`${TOWNS[s.days.towns[x]][1]} 공연 취소`); plus(extraOf(s, '쉼'), 1); } }
+    if (c.cancel) { const x = nextTown(s); if (x != null) { plan.push(`${townOf(s, x)[1]} 공연 취소`); plus(extraOf(s, '쉼'), 1); } }
     if (c.wait) plan.push(`${waitDay(s, c) - s.days.day}일 뒤 ${c.wait.name}`);
     return { plan, sure: Object.entries(sum).filter(([k, v]) => Math.abs(v) >= (k === 'money' ? 1000 : 1) && (k !== 'ready' || s.days.goal) && (k !== 'sell' || s.days.lives.length)).map(([k, v]) => ({ label: word(k), d: k === 'sell' ? v * sellOf(s) : v })) };
   };
@@ -1277,6 +1320,7 @@ function fits(s, e) {
   if (e.years) { const y = exactAge(s) - exactAge({ turn: s.switchedAt || 0 }); if (y < e.years[0] || y > e.years[1]) return false; } // 지금 이름으로 활동한 햇수
   if (e.after && !s.seen.includes(e.after)) return false; // 어린 시절에 그 장면을 지나온 사람에게만
   if (e.songs && s.songs.length < e.songs) return false;
+  if (e.liked && !(s.liked?.length >= e.liked)) return false; // 좋아요를 눌러 준 유명인의 수
   if (e.video && !oldClip(s, e.video)) return false;
   if (e.plays && s.part === '보컬') return false; // 악기를 치는 사람에게만 생기는 일
   if (e.crew && s.members.length < e.crew) return false;
@@ -1299,6 +1343,7 @@ function turning(s) {
   if (s.turn >= 39 && once(t.fifty)) return t.fifty;
   if (once(t.dome)) return t.dome;
   if (once(t.stadium)) return t.stadium;
+  for (const k in WORLD) if (once(t[k])) return t[k];
   if (once(t.round)) return t.round;
   if (!s.flags.major && once(t.major)) return t.major;
   if (once(t.j_tour)) return t.j_tour;
@@ -1315,7 +1360,7 @@ function queueEvents(s, met) { // met: 달력을 보내는 동안 이미 사건�
   s.queue = met ? [] : drawEvent(s);
 }
 const findEvent = (id) => SHOW_SCENES.find((e) => e.id === id) || EVENTS.find((e) => e.id === id) || SIGNALS.find((e) => e.id === id) || Object.values(TURNING).find((e) => e.id === id);
-export const chance = (s, o) => clamp(o.base + s[o.stat] * 0.7 + by(s, 'odds', 0), 5, 95);
+export const chance = (s, o) => clamp(o.base + (o.stat === 'heat' ? s.show?.heat || 0 : s[o.stat]) * 0.7 + by(s, 'odds', 0), 5, 95); // heat는 지금 공연하는 객석의 열기다
 const oddsWord = (p) => (p >= 75 ? '해볼 만하다' : p >= 50 ? '반반이다' : p >= 30 ? '위험하다' : '무모하다');
 
 /** 마지막 공연과 예순의 장면에 이름을 아는 구독자가 나온다 */
@@ -1406,6 +1451,7 @@ export function choose(s, i) {
 /* ---------- 결말 ---------- */
 /* 이름은 "어떤 사람이 되었나", 줄은 "무엇을 이뤘나". 처음 보는 사람도 바로 알 수 있게 쓴다 */
 export const ENDINGS = {
+  world: { name: '세계를 돈 뮤지션', line: '아시아, 유럽, 아메리카까지 세 번의 월드 투어를 모두 마쳤다.' },
   dome: { name: '돔에 선 사람', line: '표 스무 장을 못 팔던 사람이, 돔 공연의 표 오만 장을 팔았다.' },
   era: { name: '한 시대를 대표한 목소리', line: '큰 사랑을 받았다. 그 시절을 떠올리면 다들 이 노래부터 흥얼거린다.' },
   reunion: { name: '다시 모인 밴드', line: '은퇴하고 몇 년 뒤, 헤어졌던 멤버들과 다시 모였다. 첫 음은 그대로였다.' },
@@ -1430,6 +1476,7 @@ function tell(s) {
   // 둘째 문장: 끝까지 섰는가, 전성기에 떠났는가, 아니면 헤어진 방식. 도중에 그만뒀거나 다시 모였으면 첫 문장으로 충분하다
   e.how = ['quit', 'reunion'].includes(id) ? '' : HOW[s.flags.till58 ? 'till58' : s.prime ? 'prime' : s.how] || '';
   if (id === 'dome' && s.flags.stadium) e.line = '표 스무 장을 못 팔던 사람이, 지붕 없는 스타디움에서 칠만 명과 노래했다.';
+  else if (id === 'dome' && (s.flags.world1 || s.flags.world2 || s.flags.world3)) e.line = '표 스무 장을 못 팔던 사람이, 돔을 채우고 바다 건너로 월드 투어까지 다녀왔다.';
   if (id === 'indie' && s.log.some((x) => x.text.startsWith('메이저 데뷔'))) e.line = '메이저 음반사를 나온 뒤, 인디로 활동하며 많은 팬과 함께했다.';
   if (id === 'screen' && s.subs >= 1000000) e.line = e.line.replace('수십만', '백만');
   if (id === 'uploader') e.line = s.views >= 1 ? `크게 알려지지는 않았지만, 올린 영상은 모두 합쳐 ${comma(Math.round(s.views))}회 재생됐다.` : '만든 노래를 거의 알리지 못했다. 노래는 아직 내 컴퓨터에 남아 있다.';
@@ -1447,7 +1494,8 @@ function end(s, id) {
   if (!id) {
     // 이룬 성과를 먼저 보고, 그다음 은퇴 뒤에 고른 삶, 마지막으로 남은 것을 본다
     const f = s.flags, peak = s.peak || 0, hit = s.songs.some((x) => x.hit);
-    if (f.dome) id = 'dome';
+    if (f.world1 && f.world2 && f.world3) id = 'world';
+    else if (f.dome) id = 'dome';
     else if (peak >= 130000) id = 'era';
     else if (f.reunion) id = 'reunion';
     else if (f.major && peak >= 16000) id = 'longrun';
@@ -1482,6 +1530,8 @@ export function autoStep(s, smart = true) {
     const gear = can(left.gear).pop(), lesson = can(left.lessons).sort((a, b) => s[a.id] - s[b.id])[0];
     if (gear) buy(s, 'gear', gear.id);
     else if (lesson) buy(s, 'lessons', lesson.id);
+    const wide = can(left.splurge);
+    if (wide.length) buy(s, 'splurge', pick(s, wide).id);
     if (s.body < 30 || s.mental < 25 || s.core < 22) want.push('rest');
     if (s.money < 120000 * scale(s)) want.push('work');
     if (smart === 'video') want.push('promo', pick(s, ['practice', 'write', 'live', 'rest']));

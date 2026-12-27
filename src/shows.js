@@ -1,12 +1,15 @@
 // 큰 공연. 한 번 서면 첫 곡 → 중간 장면 둘 → 앙코르 → 마지막 곡까지 직접 고른다.
 // fx의 crowd는 객석의 열기(0~100)다. 끝났을 때의 열기로 그날의 평가와 새 팬이 정해진다. 순서와 계산은 engine.js의 openShow, closeShow에 있다
 
+import { WORLD_SHOWS, WORLD_OPEN, WORLD_MIDDLE } from './world.js';
+
 /** 공연의 종류. name: 기록과 화면에 적는 이름, crowd: 관객 수(없으면 지금 서는 공연장만큼) */
 export const SHOWS = {
   round: { name: '원형 홀 첫 단독 공연', crowd: 8000 },
   dome: { name: '돔 공연', crowd: 50000 },
   stadium: { name: '스타디움 공연', crowd: 70000 },
   ten: { name: '10주년 공연' },
+  ...WORLD_SHOWS,
 };
 /** 끝났을 때의 평가. 열기가 at 이상이면 그 줄을 쓴다 */
 export const NIGHTS = [
@@ -137,5 +140,5 @@ const CLOSE = [
     ],
     note: '중대 발표: 결혼, 해체, 투어가 모두 이 이름으로 나와서 팬들은 이 네 글자를 가장 무서워한다.' },
 ];
-export const SHOW_MIDDLE = MIDDLE;
-export const SHOW_SCENES = [...OPEN, ...MIDDLE, ...CLOSE];
+export const SHOW_MIDDLE = [...MIDDLE, ...WORLD_MIDDLE];
+export const SHOW_SCENES = [...OPEN, ...WORLD_OPEN, ...SHOW_MIDDLE, ...CLOSE];

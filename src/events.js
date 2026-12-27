@@ -7,6 +7,8 @@
 import { JPOP } from './jpop.js';
 import { FAMILY } from './family.js';
 import { SHOW_TURNS } from './shows.js';
+import { STAR_EVENTS } from './sns.js';
+import { STAR, WORLD_TURNS } from './world.js';
 
 export const HOMES = [
   { id: 'record', name: '중고 레코드 가게 2층', text: '아래층에서 하루 종일 모르는 나라의 노래가 올라온다. 자장가보다 먼저 들은 것은 바늘이 튀는 소리였다.', fx: { write: 7, play: 5 } },
@@ -776,10 +778,13 @@ export const EVENTS = [
 
   ...JPOP,
   ...FAMILY,
+  ...STAR,
+  ...STAR_EVENTS,
 ];
 
 /* 인생의 갈림길. 조건을 채우면 일반 사건보다 먼저 온다. */
 export const TURNING = {
+  ...WORLD_TURNS, // 월드 투어
   ...SHOW_TURNS, // 원형 홀, 스타디움, 10주년
   graduation: { id: 'graduation', title: '졸업식 다음 날', text: '교복을 옷장에 넣었다. 이제 "학생인데 음악도 해요"라고 말할 수 없다. 무엇을 하는 사람이라고 말할까.',
     choices: [

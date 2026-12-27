@@ -55,11 +55,13 @@ const diffs = (list) => {
 };
 /** 채널의 댓글 목록. 떠난 멤버는 글 없이 좋아요만 누른다 */
 const comments = (list) => `<ul class="says">${list.map((c) => `<li>${c.like ? `<small>공감 ${big(c.like)}</small>` : ''}<b>${esc(c.who)}</b><p>${c.text ? esc(c.text) : '<span class="soft">좋아요만 눌렀다</span>'}</p>${c.on ? `<small>${esc(c.on)}</small>` : ''}</li>`).join('')}</ul>`;
+/** 좋아요를 누르고 간 유명인 한 줄 */
+const starRow = (x) => `<div class="star"><b>${x.who}</b><small>좋아요를 눌렀다</small><p>${x.text}</p><p class="soft">${x.tip}</p></div>`;
 const relWord = (r) => (r >= 70 ? '믿는다' : r >= 45 ? '괜찮다' : r >= 25 ? '서먹하다' : '위태롭다');
 const top = (t = G.when(s), name = s.act) => `<header class="top"><b>${esc(name)}</b><span>${t}</span></header>`;
 const kid = (t) => top(t, s.name);
 /** 선택지 밑의 한 줄. 어린 시절은 적힌 만큼 그대로 자라서 숫자를, 어른은 재능에 따라 달라져서 방향만 보인다 */
-const gains = (list, exact) => list.map((x) => `<i class="${x.d < 0 ? 'down' : ''}">${x.label} ${exact ? `+${x.d}` : x.d < 0 ? '▼' : '▲'}</i>`).join(' ');
+const gains = (list, exact) => list.map((x) => `<i class="${x.d < 0 ? 'down' : ''}">${x.label} ${exact ? `${x.d < 0 ? '−' : '+'}${num(Math.abs(x.d))}` : x.d < 0 ? '▼' : '▲'}</i>`).join(' ');
 const hintLine = (h, exact) => (h.win ? [['성공', h.win], ['실패', h.lose]] : [['', h.sure]]).filter(([, l]) => l.length).map(([t, l]) => `<em>${t ? `${t}: ` : ''}${gains(l, exact)}</em>`).join('');
 const choiceList = (e, act) => `<div class="foot choices">${e.choices.map((c, i) => `<button class="stub" data-do="${act}" data-i="${i}"><span>${esc(c.label)}${hintLine(c.hint, act === 'child')}</span><small>${c.odds || ''}</small></button>`).join('')}</div>`;
 /** 큰 공연 동안 보이는 객석의 열기 */
@@ -151,10 +153,10 @@ const views = {
       ${G.family(s) ? `<p class="soft">${esc(G.family(s))}</p>` : ''}
       ${G.hype(s) ? `<p class="soft"><b>흥행 ${G.hype(s)}단계</b> ${G.hype(s) >= G.HYPE.max ? '가장 뜨거운 때다. 큰 제안이 빨리 온다.' : G.hype(s) >= G.HYPE.full ? '노래나 영상이 퍼지면 더 오른다.' : '매진을 이어 가면 큰 제안이 빨리 온다.'}</p>` : ''}
       ${warn ? `<p class="warn">${warn}</p>` : ''}
-      <h3>${s.big ? `${s.big === 'dome' ? '돔을 앞둔' : '투어를 떠나는'} ${era.years < 1 ? '반년' : era.name}. 라이브와 함께 무엇을 할까?` : `${era.years < 1 ? '이번 반년' : `앞으로 ${era.name}`}, 무엇에 쓸까?`}</h3>
+      <h3>${s.big ? `${s.big === 'dome' ? '돔을 앞둔' : G.abroad(s) ? `${G.abroad(s).name} 투어를 떠나는` : '투어를 떠나는'} ${era.years < 1 ? '반년' : era.name}. 라이브와 함께 무엇을 할까?` : `${era.years < 1 ? '이번 반년' : `앞으로 ${era.name}`}, 무엇에 쓸까?`}</h3>
       <div class="acts">${Object.entries(G.ACTIONS).map(([k, a]) => `<button data-do="pick" data-k="${k}" aria-pressed="${sel.includes(k)}"><img src="art/ic_${k}.png" alt=""><span><b>${a.name}</b><small>${k === 'live' && s.big ? (s.big === 'dome' ? '돔 공연' : '도시를 돈다') : k === 'live' ? `할당 ${num(quota)}장<br><span class="${many < quota ? 'risk' : ''}">예상 ${few === many ? '' : `${num(few)}~`}${num(many)}장</span>` : k === 'promo' && ui.video ? G.videoName(s, ui.video) : k === 'promo' && !s.uploads.length ? '첫 영상을 올린다' : TILE[k]}</small></span>${sel.includes(k) ? `<strong>${sel.indexOf(k) + 1}</strong>` : ''}</button>`).join('')}</div>
       <div class="store" role="group" aria-label="가게">
-        ${[['lessons', '배우기', s.lesson === s.turn ? '이번에는 배웠다' : ''], ['gear', '장비', wares.gear.every((x) => x.own) ? '전부 샀다' : '']].map(([k, name, done]) => `<button data-do="shop" data-k="${k}"><b>${name}</b><span>${done || (open(wares[k]) ? `${open(wares[k])}가지 살 수 있다` : '통장이 모자라다')}</span></button>`).join('')}</div>
+        ${[['lessons', '배우기', s.lesson === s.turn ? '이번에는 배웠다' : ''], ['gear', '장비', wares.gear.every((x) => x.own) ? '전부 샀다' : ''], ...(wares.splurge.length ? [['splurge', '크게 쓰기', s.splurged === s.turn ? '이번에는 썼다' : '']] : [])].map(([k, name, done]) => `<button data-do="shop" data-k="${k}"><b>${name}</b><span>${done || (open(wares[k]) ? `${open(wares[k])}가지 살 수 있다` : '통장이 모자라다')}</span></button>`).join('')}</div>
       <div class="foot">${sel.length ? `<p class="soon">그다음 통장 약 ${yen(Math.round(then.money / 1000) * 1000)}, 팬 약 ${num(then.fans)}명, 팔로워 약 ${cnt(then.fol, '명')}</p>` : ''}<button class="btn" data-do="act" ${left ? 'disabled' : ''}>${left ? `${left}개 더 골라 주세요` : `${era.name}을 보낸다`}</button></div></section>`;
   },
 
@@ -168,14 +170,15 @@ const views = {
 
   // 가게: 번 돈으로 배우고, 장비를 산다
   shop: () => {
-    const { lessons, gear } = G.shop(s), own = gear.filter((x) => x.own);
-    const card = (x, kind) => `<button data-do="buy" data-k="${kind}" data-i="${x.id}" ${x.off ? 'disabled' : ''}>${kind === 'lessons' ? small('thumb', `to_${x.id}`) : ''}<span><b>${x.name}</b><em>${cnt(x.price, '엔')}</em><small>${gains(x.up.filter((u) => u.d > 0), true)}${x.more ? `<br>${x.more}` : ''}</small>${x.off ? `<small class="neg">${x.off}</small>` : ''}</span></button>`;
+    const { lessons, gear, splurge } = G.shop(s), own = gear.filter((x) => x.own);
+    const card = (x, kind) => `<button data-do="buy" data-k="${kind}" data-i="${x.id}" ${x.off ? 'disabled' : ''}>${kind === 'lessons' ? small('thumb', `to_${x.id}`) : ''}<span><b>${x.name}</b><em>${cnt(x.price, '엔')}</em><small>${gains(kind === 'splurge' ? x.up : x.up.filter((u) => u.d > 0), true)}${x.more ? `${x.up.length ? '<br>' : ''}${x.more}` : ''}</small>${x.off ? `<small class="neg">${x.off}</small>` : ''}</span></button>`;
     return `<section class="screen stack">${top()}<h2 class="lead">무엇에 쓸까?</h2>
       <div class="till"><p>통장 <b class="${s.money < 0 ? 'neg' : ''}">${yen(s.money)}</b></p><div class="meters">${STAT.slice(0, 6).map((k) => meter(k, s[k])).join('')}</div><p role="status" class="got">${ui.got ? esc(ui.got) : ''}</p></div>
       <h3 id="lessons">배우기</h3><p class="soft">${G.era(s).name}에 하나만 배울 수 있어요. 재능의 한계에 가까울수록 덜 늘어요.</p>
       <div class="cards videos shop">${lessons.map((x) => card(x, 'lessons')).join('')}</div>
       <h3 id="gear">장비</h3><p class="soft">한 번 사면 끝까지 쓰고, 재능의 한계도 함께 올라요.</p>
       <div class="cards videos shop gear">${gear.filter((x) => !x.own).map((x) => card(x, 'gear')).join('')}</div>
+      ${splurge.length ? `<h3 id="splurge">크게 쓰기</h3><p class="soft">${G.era(s).name}에 하나씩, 몇 번이고 할 수 있어요.</p><div class="cards videos shop gear">${splurge.map((x) => card(x, 'splurge')).join('')}</div>` : ''}
       ${own.length ? `<h3>가진 것</h3><p>${own.map((x) => x.name).join(', ')}</p>` : ''}
       <div class="foot"><button class="btn line" data-do="back">활동으로 돌아가기</button></div></section>`;
   },
@@ -198,11 +201,14 @@ const views = {
 
   // 별스타그램 화면: 팔로워, 팔로워가 돕는 것, 내가 쓴 글과 답글
   insta: () => {
-    const list = [...s.wrote].reverse(), reach = s.fol < 1000 ? '동네 안' : s.fol < 20000 ? '옆 동네까지' : s.fol < 300000 ? '전국' : '바다 건너까지', fade = s.fol < 100 ? '보통' : s.fol < 10000 ? '조금 느리다' : '느리다';
+    const stars = G.likers(s), list = [...s.wrote].reverse(), reach = s.fol < 1000 ? '동네 안' : s.fol < 20000 ? '옆 동네까지' : s.fol < 300000 ? '전국' : '바다 건너까지', fade = s.fol < 100 ? '보통' : s.fol < 10000 ? '조금 느리다' : '느리다';
     const what = (w) => (w.sell ? ['up', `표 +${w.sell}장`] : w.fol ? [w.fol > 0 ? 'up' : 'down', `팔로워 ${w.fol > 0 ? '+' : '−'}${num(Math.abs(w.fol))}`] : w.fans > 0 ? ['up', `팬 +${num(w.fans)}`] : null);
     return `<section class="screen stack">${top()}
       <div class="tube"><p><b>${big(s.fol)}</b>명이 팔로우</p><p class="soft">별스타그램에 쓴 글 ${s.wrote.length}개</p></div>
       <div class="does"><div><span>공연에 미리 나가는 표</span><b>약 ${num(G.early(s))}장</b></div><div><span>화제가 식는 속도</span><b>${fade}</b></div><div><span>글이 번지는 범위</span><b>${reach}</b></div></div>
+      <h3>좋아요를 누르고 간 유명인 ${stars.length}/${G.STAR_COUNT}</h3>
+      ${stars.length ? `<ul class="mine stars">${[...stars].reverse().map((x) => `<li><b>${x.who}</b><p>${x.text}</p><q>${x.tip}</q></li>`).join('')}</ul>` : ''}
+      <p class="soft">${stars.length < G.STAR_COUNT ? '팔로워가 늘면 더 찾아와요. ' : '모두 다녀갔어요. '}누구를 닮았는지는 상상에 맡길게요.</p>
       <h3>내가 쓴 글</h3>
       ${list.length ? `<ul class="mine">${list.map((w) => { const d = what(w); return `<li><small><span>${w.t}</span>${d ? `<span class="${d[0]}">${d[1]}</span>` : ''}</small><p>${esc(w.text)}</p><q>${esc(w.who)}: ${esc(w.a)}</q></li>`; }).join('')}</ul>` : `<p class="soft">아직 쓴 글이 없어요. 달력을 보내다 보면 글을 쓸 날이 와요.</p>`}
       <div class="foot"><button class="btn line" data-do="back">활동으로 돌아가기</button></div></section>`;
@@ -236,7 +242,7 @@ const views = {
         <ul class="talk">${v.talk.map((t) => (t.who ? `<li><b>${esc(t.who)}</b><br>${esc(t.text) || '좋아요만 눌렀다'}</li>` : `<li>${t}</li>`)).join('')}</ul></div>` : ''}
       ${r.lines.map((t) => `<p>${esc(t)}</p>`).join('')}${r.ad ? `<p>지난 영상까지 모두 ${cnt(r.ad.views, '회')} 재생됐다. 광고로 ${yen(r.ad.money)}이 들어왔다.</p>` : ''}
       ${diffs(r.diff)}${r.heat?.length ? `<p class="heat"><b>화제</b>${r.heat.map((x) => `<span>${x.label} <i class="${x.d > 0 ? 'up' : 'down'}">${x.d > 0 ? '+' : '−'}${Math.abs(x.d)}</i></span>`).join('')}</p>` : ''}${r.posts ? `<div class="feed"><h3>별스타그램</h3>
-        ${r.posts.map((p) => `<div><b>${esc(p.who)}</b><small>공감 ${big(p.like)}</small><p>${esc(p.text)}</p></div>`).join('')}</div>` : r.comment ? `<p class="quote">${r.comment}</p>` : ''}
+        ${r.star ? starRow(G.starOf(r.star)) : ''}${r.posts.map((p) => `<div><b>${esc(p.who)}</b><small>공감 ${big(p.like)}</small><p>${esc(p.text)}</p></div>`).join('')}</div>` : r.comment ? `<p class="quote">${r.comment}</p>` : ''}
       ${next('다음')}</section>`;
   },
 
@@ -381,7 +387,7 @@ const actions = {
   video: (d) => { ui.video = d.k; ui.page = null; choosePicks(withLive(toggle(ui.picks || [], 'promo'))); render(); app.querySelector('[data-k=promo]').focus(); },
   channel: () => { ui.page = 'channel'; render(); },
   insta: () => { ui.page = 'insta'; render(); },
-  shop: (d) => { ui.page = 'shop'; ui.got = ''; render(); if (d.k === 'gear') document.getElementById('gear').scrollIntoView(); },
+  shop: (d) => { ui.page = 'shop'; ui.got = ''; render(); if (d.k !== 'lessons') document.getElementById(d.k).scrollIntoView(); },
   buy: (d) => { ui.got = G.buy(s, d.k, d.i); choosePicks(ui.picks || []); save(); render(true); },
   clip: (d) => { ui.clip = ui.clip === +d.i ? null : +d.i; render(true); },
   back: () => { ui.page = null; render(); },

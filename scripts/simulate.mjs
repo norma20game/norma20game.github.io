@@ -30,6 +30,7 @@ function runGroup({ route, smart, n, from = 0 }) {
     }
     if (s.phase === 'days' && s.days.note) texts.push(s.days.note.text);
     if (s.phase === 'days' && s.days.stop) { const t = s.days.stop, e = dayStop(s); if (t.id) used.add(t.kind === 'result' ? `${t.id}:결과` : `${t.id}${t.branch ?? ''}`); const who = s.members.find((m) => m.name === s.target); if (['chorus', 'range', 't_diligent'].includes(t.id) && who?.part === '보컬') fail(`${seed}: 보컬 ${who.name}에게 ${t.id}`); if (t.kind === 'post') texts.push(...e.choices.flatMap((c) => (c.post ? [c.post, c.reply.text, c.reply.who] : []))); if (e.ago) texts.push(e.ago); if (e.chat) texts.push(...e.chat.flatMap((c) => [c.who, c.text]), ...(e.ask || [])); texts.push(e.title, e.text, ...e.choices.flatMap((c) => [c.label, c.text, JSON.stringify(dayHint(s, c)).replace(/[{}]/g, '')])); if (!(s.days.ready >= 0 && s.days.ready <= 100) || !Number.isFinite(s.days.sell)) fail(`${seed}: 달력 ${s.days.ready} ${s.days.sell}`); }
+    if (s.liked && new Set(s.liked).size !== s.liked.length) fail(`${seed}: 같은 유명인이 두 번`);
     if (s.phase === 'outcome' || s.phase === 'childout') texts.push(s.outcome.text);
     if (texts.some((t) => /[{}]|undefined|null/.test(t))) fail(`${seed}: 치환 누락 ${texts.join(' | ')}`);
     if (s.route === 'band' && s.phase === 'act' && !s.members.length) fail(`${seed}: 멤버 없는 밴드`);

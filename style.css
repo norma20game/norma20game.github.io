@@ -146,7 +146,7 @@ body[data-view="title"] { background: #110921; }
 .store button span { font-size: .9rem; color: var(--soft); }
 .store button span::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 1px 10px; border: solid var(--spot); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .store button:hover b { color: var(--spot); }
-#gear { scroll-margin-top: 200px; }
+#gear, #splurge { scroll-margin-top: 200px; }
 .till { position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 8px 16px; background: #fff; border-bottom: 2px dashed var(--rule); }
 .till > p:first-child { margin-bottom: 4px; }
 .till b { font-variant-numeric: tabular-nums; }
@@ -252,6 +252,9 @@ div.mine { margin-top: 8px; padding: 10px 14px; background: var(--fill); }
 .feed div { padding: 8px 0; line-height: 1.45; }
 .feed div + div { border-top: 1px solid var(--rule); }
 .feed b { font-size: .92rem; }
+.feed .star { margin: 6px 0; padding: 10px 14px; background: var(--fill); border-left: 4px solid var(--spot); }
+.feed .star + div { border-top: 0; }
+.feed .star small { color: var(--spot); font-weight: 600; }
 .feed small { float: right; color: var(--soft); font-size: .84rem; }
 
 /* 멤버 */
