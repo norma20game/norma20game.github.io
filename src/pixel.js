@@ -119,7 +119,8 @@ export function eventScene(s, id, age, mood = 'flat') {
   return withOne(place, me(age, { mood, play: PLAYS.includes(pose) ? pose : '' }), other);
 }
 export function pickScene(s, k, age, mood = 'flat') {
-  const [place, pose] = PICK[k] || [s.route === 'solo' ? 'room' : 'club'];
+  let [place, pose] = PICK[k] || [s.route === 'solo' ? 'room' : 'club'];
+  if (place === 'arena' && s.fans < 70000) place = 'stage'; // 큰 공연장은 거기에 설 만큼 알려진 뒤에만 나온다
   if (pose === 'play' || !k) return playing(s, age, mood, place, !!k); // 아직 고르지 않았으면 모두 함께 서 있기만 한다
   if (pose === 'all') return s.members.length ? playing(s, age, mood, place, false) : withOne('room', me(age, { mood }));
   if (k === 'cover') return withOne(place, me(age, { mood, play: 'mic' }));
