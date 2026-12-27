@@ -16,7 +16,7 @@ const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'p
 const AGES = ['06', '16', '26', '40', '60'], MOODS = ['flat', 'smile', 'sad'], PLAYS = ['guitar', 'mic', 'keys'];
 const ICONS = ['practice', 'write', 'live', 'promo', 'work', 'rest', 'band', 'ticket', 'study']; // 활동과 달력의 아이콘. 64 x 64
 /** 다음 화면이 바로 뜨도록 나머지를 미리 받아 둔다 */
-export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), ...AGES.flatMap((a) => MOODS.map((m) => `me${a}_${m}`)), ...PLAYS.map((p) => `me26_${p}`), ...[...MATES, ...NPC, 'friend_teen'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
+export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), 'set_haku', ...AGES.flatMap((a) => MOODS.map((m) => `me${a}_${m}`)), ...PLAYS.map((p) => `me26_${p}`), ...[...MATES, ...NPC, 'friend_teen'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
 
 const W = 384, CX = 125; // CX: 인물 그림에서 몸의 가운데
 const RIM = { stage: '#c9a2ff', arena: '#ffc2f0', street: '#ffc890', door: '#ffc890', room: '#ffc890', club: '#ffc890', music: '#ffd9a0', office: '#cfe0ff', dusk: '#ffc890', stadium: '#ffb48a', downpour: '#a9c8ff', seoul: '#ffb0e6', london: '#ffe2b8', newyork: '#ffd48a', festeve: '#ffc890' }; // 어두운 곳에서 몸 가장자리에 닿는 빛
@@ -27,10 +27,11 @@ function rim(img, color) { const [c, g] = layer(img.width, img.height); g.drawIm
 export async function paint(canvas, o) {
   const { place, people = [], w = W, h = 220, left = 0 } = o;
   canvas.width = w * 3; canvas.height = h * 3; // 점 하나를 3칸으로 크게 찍어 어떤 화면에서도 점 크기가 고르다
-  const names = [...(place ? [`bg_${place}`] : []), ...people.map((p) => p.img)];
+  const names = [...(place ? [`bg_${place}`] : []), ...(o.set ? [o.set] : []), ...people.map((p) => p.img)];
   if (!names.every((n) => file(n).complete)) await ready(names);
   const [c, g] = layer(w, h);
   if (place && file(`bg_${place}`).width) g.drawImage(file(`bg_${place}`), -left, -Math.round((256 - h) * (o.view ? 0.05 : 0.65)));
+  if (o.set && file(o.set).width) g.drawImage(file(o.set), -left, -Math.round((256 - h) * 0.65)); // 배경과 인물 사이에 세우는 것
   for (const p of people) {
     const im = file(p.img);
     if (!im.width) continue; // 받지 못한 그림은 건너뛴다
@@ -81,7 +82,8 @@ const BACK = [[], [[272, 4]], [[222, 2], [306, 8]], [[318, 0], [205, 4], [262, 1
 const WIDE = ['치카', '유즈키', '아오이', '소라', '시오리']; // 머리 모양이 큰 사람은 남을 가리지 않게 맨 뒤에 선다
 /** 하쿠가 부르는 길에서는 같은 공연장에 하쿠가 나오는 화면을 세운 그림을 쓴다 */
 const HAKU = { stage: 'haku', arena: 'hakubig' };
-const noOne = (s, place) => ({ place: voiceOf(s) === 'haku' && HAKU[place] || place, people: [] });
+const OPEN = ['stadium', 'downpour', ...Object.values(WORLD).map((w) => w.bg)]; // 지붕 없는 곳에는 배경 위에 하쿠의 화면(set_haku)을 겹친다
+const noOne = (s, place) => { const h = voiceOf(s) === 'haku'; return { place: h && HAKU[place] || place, people: [], set: h && OPEN.includes(place) ? 'set_haku' : '' }; };
 /** 연주하는 모두. 주인공이 맨 앞에 서고 멤버는 뒤에서 주인공을 본다 */
 const playing = (s, age, mood, place, play = true) => {
   if (play && quiet(s)) { if (!['club', 'room'].includes(place)) return noOne(s, place); play = false; } // 내가 노래하지 않는 길에서는 무대만 보인다
