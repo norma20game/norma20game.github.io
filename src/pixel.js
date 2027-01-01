@@ -16,8 +16,12 @@ const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'p
 const AGES = ['06', '16', '26', '40', '60'], MOODS = ['flat', 'smile', 'sad'], PLAYS = ['guitar', 'mic', 'keys'];
 const ICONS = ['practice', 'write', 'live', 'promo', 'work', 'rest', 'band', 'ticket', 'study']; // 활동과 달력의 아이콘. 64 x 64
 /** 다음 화면이 바로 뜨도록 나머지를 미리 받아 둔다 */
-export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), 'set_haku', ...AGES.flatMap((a) => MOODS.map((m) => `me${a}_${m}`)), ...PLAYS.map((p) => `me26_${p}`), ...[...MATES, ...NPC, 'friend_teen'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
+export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), 'set_haku', ...['me', 'he'].flatMap((w) => [...AGES.flatMap((a) => MOODS.map((m) => `${w}${a}_${m}`)), ...PLAYS.map((p) => `${w}26_${p}`)]), ...[...MATES, ...NPC, 'friend_teen', 'love_chair', 'love_wash'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
 
+/* 주인공의 모습. 여자는 me16_flat, 남자는 he16_flat처럼 이름의 앞만 다르다 */
+let hero = 'me';
+/** 지금 그릴 주인공을 정한다. 고르는 칸이 없던 때의 저장은 여자로 그린다 */
+export const cast = (sex) => { hero = sex === 'm' ? 'he' : 'me'; };
 const W = 384, CX = 125; // CX: 인물 그림에서 몸의 가운데
 const RIM = { stage: '#c9a2ff', arena: '#ffc2f0', street: '#ffc890', door: '#ffc890', room: '#ffc890', club: '#ffc890', music: '#ffd9a0', office: '#cfe0ff', dusk: '#ffc890', stadium: '#ffb48a', downpour: '#a9c8ff', seoul: '#ffb0e6', london: '#ffe2b8', newyork: '#ffd48a', festeve: '#ffc890' }; // 어두운 곳에서 몸 가장자리에 닿는 빛
 const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
@@ -67,7 +71,7 @@ export function me(age, { mood = 'flat', play = '', x = W / 2 } = {}) {
   const a = age < 13 ? '06' : age < 20 ? '16' : age < 33 ? '26' : age < 56 ? '40' : '60';
   const face = mood === 'sad' || mood === 'down' ? 'sad' : mood === 'smile' ? 'smile' : 'flat';
   const drop = age < 13 ? 76 - age * 5 : age < 16 ? 10 : 0; // 어릴수록 키가 작다
-  return { img: `me${a}_${a === '26' && play && face !== 'sad' ? play : face}`, x, drop };
+  return { img: `${hero}${a}_${a === '26' && play && face !== 'sad' ? play : face}`, x, drop };
 }
 /** 멤버. 쉰여섯부터는 머리가 희끗한 그림을 쓴다 */
 export const mate = (name, age) => ({ img: `np_${MATES[Math.max(0, NAMES.indexOf(name))]}${age < 56 ? '' : '_old'}` });
@@ -120,6 +124,9 @@ const AT = {
 const PICK = { practice: ['club', 'play'], write: ['room'], live: ['stage', 'play'], promo: ['street'], work: ['shop'], rest: ['park'],
   mv: ['arena', 'play'], cover: ['room'], short: ['street'], daily: ['club', 'all'], stream: ['room'] };
 
+/** 연인. 남자 주인공의 연인은 만난 곳에 따라 다르다: 의자를 접어 주던 사람과 빨래방에서 만난 사람 */
+const lover = (s) => ({ img: hero === 'me' ? 'np_partner' : s.love?.from === '빨래방에서 만난' ? 'np_love_wash' : 'np_love_chair' });
+
 export function eventScene(s, id, age, mood = 'flat') {
   if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : WORLD[s.show?.kind] ? WORLD[s.show.kind].bg : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
   if (id === 'r_show') return playing(s, age, mood, s.fans >= 70000 ? 'arena' : 'stage');
@@ -129,7 +136,7 @@ export function eventScene(s, id, age, mood = 'flat') {
   if (pose === 'mic' && quiet(s)) { pose = ''; if (!who && ['stage', 'arena', 'festival', 'festeve'].includes(place)) return noOne(s, place); }
   if (place === 'hakubig') return { place, people: [{ ...me(age, { mood, play: 'mic' }), x: 70 }] }; // 가운데의 하쿠를 가리지 않게 옆에 선다
   const m = who === '@' && (s.target ? { name: s.target } : s.members[0]);
-  const other = m ? mate(m.name, age) : NPC.includes(who) ? npc(who, age) : null;
+  const other = m ? mate(m.name, age) : who === 'partner' ? lover(s) : NPC.includes(who) ? npc(who, age) : null;
   return withOne(place, me(age, { mood, play: PLAYS.includes(pose) ? pose : '' }), other);
 }
 export function pickScene(s, k, age, mood = 'flat') {
@@ -148,6 +155,8 @@ export function dayScene(s, { at: [place, with_ = ''], who }, age, mood = 'flat'
   return withOne(place, me(age, { mood }), with_ === '@' ? name && mate(name, age) : with_ ? npc(with_, age) : null);
 }
 /** 이름을 짓는 화면 */
+/** 처음에 고르는 두 사람 */
+export const whoScene = (sex) => { cast(sex); return { place: sex === 'm' ? 'dusk' : 'park', w: 240, h: 200, left: 72, people: [me(16, { mood: 'smile' })] }; };
 export const nameScene = () => ({ place: 'park', people: [me(6, { mood: 'smile' })] });
 
 const END = { world: ['newyork', 'play'], dome: ['arena', 'play'], era: ['arena', 'play'], longrun: ['arena', 'play'], reunion: ['club', 'play'], indie: ['stage', 'play'], house: ['stage', 'play'], owner: ['stage', 'rookie'], teacher: ['school', 'kid'], writer: ['room'], uploader: ['room'], screen: ['room'], weekend: ['club', 'play'], onehit: ['street', '', 'mic'], adult: ['home'], quit: ['street'] };

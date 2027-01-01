@@ -105,6 +105,10 @@ body[data-view="title"] { background: #110921; }
 .roads span { padding: 0 12px 12px; font-size: .92rem; }
 .roads em { margin: auto 10px 10px; min-height: 48px; display: grid; place-items: center; background: var(--band); color: #fff; font: 800 1.03rem var(--sans); -webkit-mask: var(--bite); mask: var(--bite); }
 .roads .s em { background: var(--solo); }
+/* 성별 고르기: 카드 두 장이 화면을 똑같이 나눠 채운다 */
+.roads.who { grid-template: minmax(190px, 1fr) minmax(190px, 1fr) / 1fr; gap: 12px; }
+.roads.who .px { flex: 1; height: 0; min-height: 0; object-fit: cover; object-position: 50% 15%; }
+.roads.who em { flex: none; margin: 12px; }
 .roads button:hover em { filter: brightness(1.12); }
 
 /* 스탯: 모두 같은 크기로 두 줄씩 */
@@ -167,6 +171,13 @@ body[data-view="title"] { background: #110921; }
 .videos button:disabled .px { filter: grayscale(1); opacity: .45; }
 .videos button:disabled:hover { background: var(--fill); }
 .videos small.neg { color: #b3202a; }
+.shut ul { margin-top: 10px; list-style: none; padding: 0; }
+.shut li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: .95rem; }
+.shut li span { color: var(--soft); white-space: nowrap; }
+.songs button { padding: 0 14px; }
+.songs b { overflow-wrap: anywhere; }
+.songs em { margin-left: 10px; }
+.acts .cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .stack > .top + .tube { margin-top: 8px; }
 .tube b { margin-right: .15em; font: 400 2.8rem/1.1 var(--big); color: var(--spot); }
 .goal { height: 10px; margin-top: 8px; background: var(--empty); }

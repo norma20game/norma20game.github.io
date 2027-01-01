@@ -73,10 +73,11 @@ const px = (kind, arg = '', mood = 'flat', h = 220) => `<canvas class="px" aria-
 const nowAge = () => (s.phase === 'child' ? G.childScene(s).age : s.phase === 'childout' ? s.childAge : G.age(s));
 const SCENES = {
   event: (arg, mood) => P.eventScene(s, arg, nowAge(), mood), pick: (arg, mood) => P.pickScene(s, arg, nowAge(), mood), road: (arg) => P.roadScene(s, arg),
-  day: () => P.dayScene(s, C.scene(s), nowAge()), born: () => P.bornScene(s), end: () => P.endScene(s), name: P.nameScene,
+  day: () => P.dayScene(s, C.scene(s), nowAge()), born: () => P.bornScene(s), end: () => P.endScene(s), name: P.nameScene, who: P.whoScene,
 };
 function paintOne(c) {
   const { px: kind, arg, mood, h } = c.dataset;
+  P.cast(screen === 'game' ? s.sex : ui.sex);
   if (kind === 'thumb') P.thumb(c, arg);
   else if (kind === 'face') P.face(c, P.mate(arg, nowAge()));
   else P.paint(c, { ...(h && { h: +h }), ...SCENES[kind](arg, mood) });
@@ -99,9 +100,13 @@ const views = {
     <p class="soft">이 브라우저에 자동 저장됩니다. 등장하는 사람, 단체, 공연장은 모두 가상입니다.</p></div>
   </section>`,
 
+  // 누구로 살아 볼지 고른다. 능력과 사건은 똑같고 모습만 다르다
+  who: () => `<section class="screen stack"><h2 class="lead">누구로 살아 볼까?</h2><p class="soft">능력과 사건은 똑같아요. 주인공의 모습만 달라져요.</p>
+    <div class="roads who">${[['f', '여자'], ['m', '남자']].map(([k, name]) => `<button class="${k === 'm' ? 's' : 'b'}" data-do="who" data-k="${k}">${px('who', k, 'flat', 200)}<em>${name}로 산다</em></button>`).join('')}</div></section>`,
+
   name: () => `<form class="screen stack" data-form="name">
     <h2 class="lead">이름을 지어 주세요</h2>${px('name')}
-    <label class="field">이름<input type="text" name="name" maxlength="10" autocomplete="off" placeholder="하나" value="${esc(ui.name || '')}"></label>
+    <label class="field">이름<input type="text" name="name" maxlength="10" autocomplete="off" placeholder="${FIRST[ui.sex] || FIRST.f}" value="${esc(ui.name || '')}"></label>
     <div class="foot"><button class="btn">다음</button></div></form>`,
 
   home: () => `<section class="screen stack"><h2 class="lead">어디서 태어날까?</h2>
@@ -143,7 +148,7 @@ const views = {
   act: () => {
     if (s.big && !ui.picks?.includes('live')) ui.picks = ['live', ...(ui.picks || [])].slice(0, 2); // 투어와 돔의 해에는 라이브가 정해져 있다
     const sel = ui.picks || [], era = G.era(s), left = 2 - sel.length, warn = warning();
-    const then = sel.length ? G.preview(s, sel, ui.video) : s, [few, many] = G.forecast(s), quota = G.norma(s), wares = G.shop(s), open = (l) => l.filter((x) => !x.off && !x.own).length;
+    const then = sel.length ? G.preview(s, sel, ui.video, ui.song) : s, [few, many] = G.forecast(s), quota = G.norma(s), wares = G.shop(s), open = (l) => l.filter((x) => !x.off && !x.own).length;
     return `<section class="screen act">${top()}
       ${px('pick', sel.at(-1) === 'promo' ? ui.video : sel.at(-1) || '', then.mental < 25 ? 'sad' : then.mental < 45 ? 'down' : 'flat', 200)}
       <div class="meters">${STAT.map((k) => meter(k, s[k], then[k])).join('')}</div>
@@ -154,7 +159,7 @@ const views = {
       ${G.hype(s) ? `<p class="soft"><b>흥행 ${G.hype(s)}단계</b> ${G.hype(s) >= G.HYPE.max ? '가장 뜨거운 때다. 큰 제안이 빨리 온다.' : G.hype(s) >= G.HYPE.full ? '노래나 영상이 퍼지면 더 오른다.' : '매진을 이어 가면 큰 제안이 빨리 온다.'}</p>` : ''}
       ${warn ? `<p class="warn">${warn}</p>` : ''}
       <h3>${s.big ? `${s.big === 'dome' ? '돔을 앞둔' : G.abroad(s) ? `${G.abroad(s).name} 투어를 떠나는` : '투어를 떠나는'} ${era.years < 1 ? '반년' : era.name}. 라이브와 함께 무엇을 할까?` : `${era.years < 1 ? '이번 반년' : `앞으로 ${era.name}`}, 무엇에 쓸까?`}</h3>
-      <div class="acts">${Object.entries(G.ACTIONS).map(([k, a]) => `<button data-do="pick" data-k="${k}" aria-pressed="${sel.includes(k)}"><img src="art/ic_${k}.png" alt=""><span><b>${a.name}</b><small>${k === 'live' && s.big ? (s.big === 'dome' ? '돔 공연' : '도시를 돈다') : k === 'live' ? `할당 ${num(quota)}장<br><span class="${many < quota ? 'risk' : ''}">예상 ${few === many ? '' : `${num(few)}~`}${num(many)}장</span>` : k === 'promo' && ui.video ? G.videoName(s, ui.video) : k === 'promo' && !s.uploads.length ? '첫 영상을 올린다' : TILE[k]}</small></span>${sel.includes(k) ? `<strong>${sel.indexOf(k) + 1}</strong>` : ''}</button>`).join('')}</div>
+      <div class="acts">${Object.entries(G.ACTIONS).map(([k, a]) => `<button data-do="pick" data-k="${k}" aria-pressed="${sel.includes(k)}"><img src="art/ic_${k}.png" alt=""><span><b>${a.name}</b><small>${k === 'live' && s.big ? (s.big === 'dome' ? '돔 공연' : '도시를 돈다') : k === 'live' ? `할당 ${num(quota)}장<br><span class="${many < quota ? 'risk' : ''}">예상 ${few === many ? '' : `${num(few)}~`}${num(many)}장</span>` : k === 'promo' && ui.video ? `${G.videoName(s, ui.video)}${ui.video === 'mv' ? `<br><span class="cut">${ui.song < 0 ? '이번에 만들 새 곡' : esc(s.songs[ui.song].title)}</span>` : ''}` : k === 'promo' && !s.uploads.length ? '첫 영상을 올린다' : TILE[k]}</small></span>${sel.includes(k) ? `<strong>${sel.indexOf(k) + 1}</strong>` : ''}</button>`).join('')}</div>
       <div class="store" role="group" aria-label="가게">
         ${[['lessons', '배우기', s.lesson === s.turn ? '이번에는 배웠다' : ''], ['gear', '장비', wares.gear.every((x) => x.own) ? '전부 샀다' : ''], ...(wares.splurge.length ? [['splurge', '크게 쓰기', s.splurged === s.turn ? '이번에는 썼다' : '']] : [])].map(([k, name, done]) => `<button data-do="shop" data-k="${k}"><b>${name}</b><span>${done || (open(wares[k]) ? `${open(wares[k])}가지 살 수 있다` : '통장이 모자라다')}</span></button>`).join('')}</div>
       <div class="foot">${sel.length ? `<p class="soon">그다음 통장 약 ${yen(Math.round(then.money / 1000) * 1000)}, 팬 약 ${num(then.fans)}명, 팔로워 약 ${cnt(then.fol, '명')}</p>` : ''}<button class="btn" data-do="act" ${left ? 'disabled' : ''}>${left ? `${left}개 더 골라 주세요` : `${era.name}을 보낸다`}</button></div></section>`;
@@ -165,12 +170,18 @@ const views = {
 
   // 채널을 골랐을 때: 무엇을 올릴지 고른다
   video: () => `<section class="screen stack">${top()}<h2 class="lead">무엇을 올릴까?</h2>
-    <div class="cards videos">${G.videos(s, s.big ? [] : (ui.picks || []).slice(-1)).map((v) => `<button data-do="video" data-k="${v.id}" aria-pressed="false" ${v.off ? 'disabled' : ''}>${small('thumb', v.id)}<span><b>${v.name}</b>${v.odds ? `<em>${v.odds}</em>` : v.cost ? `<em>${cnt(v.cost, '엔')}</em>` : ''}<small>${v.off || `${v.gain}<br>${v.lose}`}</small>${v.again ? `<small class="neg">마지막에 올린 것도 ${v.name}이라 덜 본다</small>` : ''}</span></button>`).join('')}</div>
+    <div class="cards videos">${G.videos(s, others()).map((v) => `<button data-do="video" data-k="${v.id}" aria-pressed="false" ${v.off ? 'disabled' : ''}>${small('thumb', v.id)}<span><b>${v.name}</b>${v.odds ? `<em>${v.odds}</em>` : v.cost ? `<em>${cnt(v.cost, '엔')}</em>` : ''}<small>${v.off || `${v.gain}<br>${v.lose}`}</small>${v.again ? `<small class="neg">마지막에 올린 것도 ${v.name}이라 덜 본다</small>` : ''}</span></button>`).join('')}</div>
     <div class="foot"><button class="btn line" data-do="back">활동으로 돌아가기</button></div></section>`,
+
+  // 뮤직비디오를 골랐을 때: 어떤 곡으로 찍을지 고른다
+  mv: () => `<section class="screen stack">${top()}<h2 class="lead">어떤 곡으로 찍을까?</h2>
+    <p class="soft">아직 뮤직비디오가 없는 곡이에요. 완성도가 높을수록 결과가 좋아요. 제작비는 어느 곡이든 ${yen(G.mvCost(s))}이에요.</p>
+    <div class="cards videos songs">${G.mvSongs(s, others()).map((x) => `<button data-do="mv" data-i="${x.i}"><span>${x.i < 0 ? '<b>이번에 만들 새 곡</b><small>완성도는 곡이 나와야 알 수 있다</small>' : `<b>${esc(x.title)}</b><em>완성도 ${x.q}</em><small>${x.say}</small>`}</span></button>`).join('')}</div>
+    <div class="foot"><button class="btn line" data-do="tovideo">다른 영상 고르기</button></div></section>`,
 
   // 가게: 번 돈으로 배우고, 장비를 산다
   shop: () => {
-    const { lessons, gear, splurge } = G.shop(s), own = gear.filter((x) => x.own);
+    const { lessons, gear, splurge } = G.shop(s), own = gear.filter((x) => x.own), shut = G.vault(s);
     const card = (x, kind) => `<button data-do="buy" data-k="${kind}" data-i="${x.id}" ${x.off ? 'disabled' : ''}>${kind === 'lessons' ? small('thumb', `to_${x.id}`) : ''}<span><b>${x.name}</b><em>${cnt(x.price, '엔')}</em><small>${gains(kind === 'splurge' ? x.up : x.up.filter((u) => u.d > 0), true)}${x.more ? `${x.up.length ? '<br>' : ''}${x.more}` : ''}</small>${x.off ? `<small class="neg">${x.off}</small>` : ''}</span></button>`;
     return `<section class="screen stack">${top()}<h2 class="lead">무엇에 쓸까?</h2>
       <div class="till"><p>통장 <b class="${s.money < 0 ? 'neg' : ''}">${yen(s.money)}</b></p><div class="meters">${STAT.slice(0, 6).map((k) => meter(k, s[k])).join('')}</div><p role="status" class="got">${ui.got ? esc(ui.got) : ''}</p></div>
@@ -178,6 +189,7 @@ const views = {
       <div class="cards videos shop">${lessons.map((x) => card(x, 'lessons')).join('')}</div>
       <h3 id="gear">장비</h3><p class="soft">한 번 사면 끝까지 쓰고, 재능의 한계도 함께 올라요.</p>
       <div class="cards videos shop gear">${gear.filter((x) => !x.own).map((x) => card(x, 'gear')).join('')}</div>
+      ${shut ? `<div class="sheet shut"><b>아직 잠겨 있는 것</b><p>추가 장비 ${shut.gear}개, 크게 쓰기 ${shut.splurge}가지</p><p class="soft">둘 중 하나를 이루면 열려요.</p><ul><li>기본 장비 ${shut.all}개를 모두 산다<span>지금 ${shut.own}개</span></li><li>팬이 ${cnt(shut.fans, '명')}을 넘는다<span>가장 많을 때 ${cnt(shut.peak, '명')}</span></li></ul></div>` : ''}
       ${splurge.length ? `<h3 id="splurge">크게 쓰기</h3><p class="soft">${G.era(s).name}에 하나씩, 몇 번이고 할 수 있어요.</p><div class="cards videos shop gear">${splurge.map((x) => card(x, 'splurge')).join('')}</div>` : ''}
       ${own.length ? `<h3>가진 것</h3><p>${own.map((x) => x.name).join(', ')}</p>` : ''}
       <div class="foot"><button class="btn line" data-do="back">활동으로 돌아가기</button></div></section>`;
@@ -226,7 +238,7 @@ const views = {
       ${ideas(G.vocalIdeas(s))}<div class="foot"><button class="btn" disabled>이 사람과 함께한다</button></div></form></section>`;
     const i = G.unnamed(s), song = s.songs[i], done = s.phase === 'report' && s.report.song === i;
     return `<section class="screen stack">${top(done ? s.report.when : undefined)}${px('pick', 'write', 'smile', 200)}
-      <h2>새 곡의 이름은?</h2><p class="prose">${done && s.report.video?.kind === 'mv' ? '곡이 완성됐다. 이 이름으로 뮤직비디오도 나간다.' : '곡이 완성됐다. 이제 이름만 남았다.'}</p>
+      <h2>새 곡의 이름은?</h2><p class="prose">${done && s.uploads[s.report.video?.at]?.song === i ? '곡이 완성됐다. 이 이름으로 뮤직비디오도 나간다.' : '곡이 완성됐다. 이제 이름만 남았다.'}</p>
       <form class="stack naming" data-form="song"><label class="field">곡 이름<span class="soft">완성도 ${song.q}</span><input type="text" name="title" maxlength="20" autocomplete="off" placeholder="직접 짓기"></label>
       ${ideas(G.titleIdeas(s, i))}
       <div class="foot"><button class="btn" disabled>이 이름으로 낸다</button></div></form></section>`;
@@ -241,7 +253,7 @@ const views = {
         <p>${l.sold < l.quota ? `하루에 ${num(l.quota - l.sold)}장이 모자랐다.` : l.sold > l.quota ? '할당을 넘긴 만큼 절반을 돌려받았다.' : '정확히 할당만큼. 번 돈도 잃은 돈도 없다.'}
         ${l.mine ? `${l.people > 1 ? `${l.people}명이 나눠 ` : '혼자 '}<b>${yen(Math.abs(l.mine))}${l.people > 1 ? '씩' : '을'} ${l.mine < 0 ? '물어냈다' : '벌었다'}.</b>` : ''}</p></div>` : ''}
       ${song ? `<div class="sheet newsong"><span>${song.hit ? '갑자기 퍼지고 있는 새 곡' : '새 곡'}</span><span class="soft">완성도 ${song.q}</span><b>${esc(song.title)}</b></div>` : ''}
-      ${v ? `<div class="sheet gate"><div class="sold"><span><b>${big(v.views)}</b>회</span><span>${esc(G.uploadTitle(s, s.uploads[v.at]))}<br>${v.won ? (v.kind === 'short' ? '터졌다' : '좋은 밤이었다') : v.won === false ? (v.kind === 'short' ? '조용히 지나갔다' : '말실수를 했다') : v.kind === 'mv' ? '' : G.videoName(s, v.kind)}</span></div>
+      ${v ? `<div class="sheet gate"><div class="sold"><span><b>${big(v.views)}</b>회</span><span>${esc(G.uploadTitle(s, s.uploads[v.at]))}<br>${v.won ? (v.kind === 'mv' ? `완성도 ${s.songs[s.uploads[v.at].song].q}, 널리 퍼졌다` : v.kind === 'short' ? '터졌다' : '좋은 밤이었다') : v.won === false ? (v.kind === 'short' ? '조용히 지나갔다' : '말실수를 했다') : v.kind === 'mv' ? `완성도 ${s.songs[s.uploads[v.at].song].q}` : G.videoName(s, v.kind)}</span></div>
         <p>새 구독자 <b>${num(v.subs)}명</b>${v.gift ? `, 후원금 <b>${yen(v.gift)}</b>` : ''}</p>
         <ul class="talk">${v.talk.map((t) => (t.who ? `<li><b>${esc(t.who)}</b><br>${esc(t.text) || '좋아요만 눌렀다'}</li>` : `<li>${t}</li>`)).join('')}</ul></div>` : ''}
       ${r.lines.map((t) => `<p>${esc(t)}</p>`).join('')}${r.ad ? `<p>지난 영상까지 모두 ${cnt(r.ad.views, '회')} 재생됐다. 광고로 ${yen(r.ad.money)}이 들어왔다.</p>` : ''}
@@ -356,18 +368,23 @@ function render(keep) {
   flow();
 }
 function go() { ui = {}; save(); markGrown(); render(); }
-function birth(born) { s = G.newPerson((Math.random() * 2 ** 31) | 0, ui.name || '하나', born); screen = 'game'; go(); }
+const FIRST = { f: '하나', m: '하루' }; // 이름을 비워 두면 쓰는 이름
+function birth(born) { s = G.newPerson((Math.random() * 2 ** 31) | 0, ui.name || FIRST[ui.sex] || FIRST.f, { ...born, sex: ui.sex || 'f' }); screen = 'game'; go(); }
 const toggle = (list, x) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x].slice(-2));
 
 /** 투어와 돔의 해에는 라이브를 뺄 수 없다 */
 const withLive = (list) => (s.big && !list.includes('live') ? ['live', ...list.slice(-1)] : list);
+/** 지금 채널을 고르면 함께 남는 활동. 둘까지만 고를 수 있어서 먼저 고른 것이 빠진다 */
+const others = () => (s.big ? [] : (ui.picks || []).slice(-1));
 /** 고른 활동을 바꾼다. 작곡을 취소해서 뮤직비디오를 찍을 곡이 없어지면 채널도 함께 취소한다 */
 function choosePicks(list) {
-  if (list.includes('promo') && G.videos(s, list).find((v) => v.id === ui.video)?.off) list = list.filter((k) => k !== 'promo');
+  if (list.includes('promo') && (G.videos(s, list).find((v) => v.id === ui.video)?.off || (ui.video === 'mv' && ui.song < 0 && !list.includes('write')))) list = list.filter((k) => k !== 'promo');
   if (!list.includes('promo')) ui.video = null;
   ui.picks = list;
 }
 
+/** 올릴 영상을 정하고 활동 화면으로 돌아간다 */
+function film() { ui.page = null; choosePicks(withLive(toggle(ui.picks || [], 'promo'))); render(); app.querySelector('[data-k=promo]').focus(); }
 const actions = {
   speed: (d) => { speed = +d.v; try { localStorage.setItem(SPEED, speed); } catch { /* 위와 같다 */ } app.querySelectorAll('[data-do=speed]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === speed)); flow(); },
   hold: () => { held = !held; app.querySelector('[data-do=hold]').textContent = held ? '다시 흐르게' : '잠깐 멈춤'; flow(); },
@@ -378,7 +395,8 @@ const actions = {
   stage: () => { G.goStage(s); go(); },
   off: (d) => { G.toggleOff(s, +d.i); save(); render(true); app.querySelector(`[data-do=off][data-i="${d.i}"]`).focus({ preventScroll: true }); },
   depart: () => { G.startBig(s); held = false; go(); },
-  new: () => { screen = 'name'; ui = {}; render(); },
+  new: () => { screen = 'who'; ui = {}; render(); },
+  who: (d) => { ui.sex = d.k; screen = 'name'; render(); },
   home: (d) => { ui.home = d.i; render(true); },
   nature: (d) => { ui.nature = d.i; render(true); },
   toNature: () => { screen = 'nature'; render(); },
@@ -399,14 +417,16 @@ const actions = {
     if (d.k === 'promo' && !ui.picks?.includes('promo')) { ui.page = 'video'; return render(); }
     choosePicks(withLive(toggle(ui.picks || [], d.k))); render(true);
   },
-  video: (d) => { ui.video = d.k; ui.page = null; choosePicks(withLive(toggle(ui.picks || [], 'promo'))); render(); app.querySelector('[data-k=promo]').focus(); },
+  video: (d) => { if (d.k === 'mv') { ui.page = 'mv'; return render(); } ui.video = d.k; film(); },
+  mv: (d) => { ui.video = 'mv'; ui.song = +d.i; film(); },
+  tovideo: () => { ui.page = 'video'; render(); },
   channel: () => { ui.page = 'channel'; render(); },
   insta: () => { ui.page = 'insta'; render(); },
   shop: (d) => { ui.page = 'shop'; ui.got = ''; render(); if (d.k !== 'lessons') document.getElementById(d.k).scrollIntoView(); },
   buy: (d) => { ui.got = G.buy(s, d.k, d.i); choosePicks(ui.picks || []); save(); render(true); },
   clip: (d) => { ui.clip = ui.clip === +d.i ? null : +d.i; render(true); },
   back: () => { ui.page = null; render(); },
-  act: () => { held = false; seen = {}; G.spend(s, ui.picks, ui.video); go(); },
+  act: () => { held = false; seen = {}; G.spend(s, ui.picks, ui.video, ui.song); go(); },
   idea: (d) => { const f = app.querySelector('[data-form=song]').elements.title; f.value = d.t; f.dispatchEvent(new Event('input', { bubbles: true })); },
   next: () => { if (s.phase === 'report' && s.report.star && !s.report.liked) s.report.liked = true; else G.next(s); go(); }, // 좋아요를 받은 때에는 알림 화면을 먼저 보여 준다
   finish: () => { G.finish(s); go(); },

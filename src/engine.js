@@ -5,7 +5,7 @@ import { voiceOf, quiet, singerName, wayOf, ours, VOCA_LINE, SAME, SELF_ONLY, VO
 import { SHOWS, SHOW_SCENES, SHOW_MIDDLE, NIGHTS } from './shows.js';
 import { LESSONS, GEAR, SPLURGE } from './shop.js';
 import { WORLD } from './world.js';
-import { VIDEOS, PLAQUES, REGULARS } from './channel.js';
+import { VIDEOS, MV, MV_SPREAD, PLAQUES, REGULARS } from './channel.js';
 import { BY_TITLE, TALK, ANY, NOW, VOICE } from './comments.js';
 import { SAY, CHAT, HANDLES, STARS } from './sns.js';
 
@@ -513,7 +513,7 @@ export const hype = (s) => s.hype || 0;
 /** 이번 차례의 성적으로 흥행을 올리거나 내린다. 매진과 히트는 +1씩, 표를 못 채우면 −2, 아무 성과가 없으면 −1. 할당만 넘긴 공연은 그대로다.
     매진만으로는 3단계까지 오른다. 4, 5단계는 노래나 영상이 퍼져야 오르고, 매진만 해서는 한 단계씩 내려온다 */
 function rate(s, r) {
-  const l = r.live, old = hype(s), full = l && l.sold >= l.cap, hit = (r.song != null && s.songs[r.song].hit) || (r.video?.won && r.video.kind === 'short');
+  const l = r.live, old = hype(s), full = l && l.sold >= l.cap, hit = (r.song != null && s.songs[r.song].hit) || (r.video?.won && r.video.kind !== 'stream');
   const up = (hit ? 1 : 0) + (full && old < HYPE.full ? 1 : 0), miss = l && l.sold < l.quota ? 2 : up ? 0 : !l || old > HYPE.full ? 1 : 0;
   s.hype = clamp(old + up - miss, 0, HYPE.max);
   if (s.hype > old) r.lines.push(s.hype >= 3 ? `흥행 ${s.hype}단계. 객석 맨 뒤에 명함을 든 사람들이 서 있었다.` : `흥행 ${s.hype}단계. 다음 공연을 묻는 전화가 먼저 걸려 왔다.`);
@@ -555,14 +555,17 @@ export const videoName = (s, kind) => (s.route === 'solo' && VIDEOS[kind].soloNa
 /** 목록에 보일 제목. 곡 이름을 나중에 바꿔도 따라 바뀐다 */
 export const uploadTitle = (s, u) => (u.song != null ? `'${s.songs[u.song].title}' 뮤직비디오` : u.title);
 /** 아직 뮤직비디오가 없는 가장 새 곡의 번호. 없으면 -1 */
-const newSong = (s) => (s.songs.length && !s.songs[s.songs.length - 1].mv ? s.songs.length - 1 : -1);
+const newSong = (s) => s.songs.findLastIndex((x) => !x.mv);
+/** 뮤직비디오로 찍을 수 있는 곡들. 완성도가 높은 곡부터. 작곡을 함께 골랐으면 이번에 만들 곡(i: -1)이 맨 앞에 온다 */
+export const mvSongs = (s, picks = []) => [...(picks.includes('write') ? [{ i: -1 }] : []),
+  ...s.songs.map((x, i) => ({ i, title: x.title, q: x.q, say: MV.find((m) => x.q >= m.from).say, mv: x.mv })).filter((x) => !x.mv).sort((a, b) => b.q - a.q || b.i - a.i)];
 /** 뮤직비디오 제작비. 이름이 알려질수록 크게 찍는다 */
 export const mvCost = (s) => [120000, 250000, 500000, 1000000, 2000000, 3000000][VENUES.indexOf(venue(s))];
 /** 지금 올릴 수 있는 것들. picks는 함께 고른 활동: 작곡을 골랐으면 그 새 곡으로 찍을 수 있다 */
 export function videos(s, picks = []) {
   const word = (t) => t.replace('{core}', josa(coreLabel(s), '이')).replace('{bond}', s.route === 'band' ? '멤버와 가까워진다' : '나다움을 지킨다');
   return ['mv', 'cover', 'short', 'daily', 'stream'].map((id) => {
-    const v = VIDEOS[id], off = id !== 'mv' ? '' : newSong(s) < 0 && !picks.includes('write') ? '새 곡이 있어야 찍을 수 있다' : s.money < mvCost(s) ? '통장이 모자라다' : '';
+    const v = VIDEOS[id], off = id !== 'mv' ? '' : newSong(s) < 0 && !picks.includes('write') ? '찍을 곡이 없다. 작곡을 먼저 고르면 새 곡으로 찍을 수 있다' : s.money < mvCost(s) ? '통장이 모자라다' : '';
     return { id, name: videoName(s, id), gain: word(v.gain), lose: word(v.lose), odds: v.odds ? oddsWord(chance(s, v.odds)) : '', cost: id === 'mv' ? mvCost(s) : 0, again: again(s, id), off };
   });
 }
@@ -621,17 +624,19 @@ function hear(s, fans) {
   s.fol += fans * FOLLOW.fan * (1 + s.buzz / 200) * (s.members.some((m) => m.trait === 'poster') ? 1.25 : 1) / (1 + s.fol / FOLLOW.wall);
 }
 function follow(s, n) { s.subs += n * wayOf(s).sub / (1 + s.subs / TUBE.wall); }
-/** 영상 하나를 올린다. 조회수가 구독자를 부르고, 화제성과 영상의 종류가 팬을 부른다 */
-function upload(s, r, kind, k) {
-  const v = VIDEOS[kind], won = v.odds ? rnd(s) * 100 < chance(s, v.odds) : null, w = won ? v.win : {};
-  const help = s.members.reduce((n, m) => n + (traitOf(m.trait).promo || 0), 0), song = kind === 'mv' ? newSong(s) : null;
+/** 영상 하나를 올린다. 조회수가 구독자를 부르고, 화제성과 영상의 종류가 팬을 부른다. at은 뮤직비디오로 찍을 곡의 번호 */
+function upload(s, r, kind, k, at) {
+  const v = VIDEOS[kind], song = kind !== 'mv' ? null : s.songs[at] && !s.songs[at].mv ? at : newSong(s), q = song != null ? s.songs[song].q : 0;
+  const fine = Math.max(0, q - 60) / 40; // 뮤직비디오는 완성도 60부터 덤이 붙고, 100에 가까울수록 커진다
+  const won = v.odds ? rnd(s) * 100 < chance(s, v.odds) : q >= MV_SPREAD && rnd(s) * 100 < q - MV_SPREAD + 5 ? true : null, w = won ? v.win : {};
+  const help = s.members.reduce((n, m) => n + (traitOf(m.trait).promo || 0), 0);
   heat(s, r, '올린 영상', ((9 + s.charm * 0.22 + help) * k * v.buzz + (w.buzz || 0)) * by(s, 'buzz'));
-  const craft = (song != null ? s.songs[song].q : (s.charm + s.play) / 2) / 50;
+  const craft = (song != null ? q : (s.charm + s.play) / 2) / 50 + fine;
   const views = Math.round(((TUBE.base + s.fans * TUBE.fans + s.subs * TUBE.subs) * (w.view || v.view) + (w.more || 0)) * craft * (1 + s.buzz / 100) * range(s, 0.7, 1.4) * k * by(s, 'view') * (has(s, 'camera') ? 1.1 : 1) * (again(s, kind) ? TUBE.again : 1));
   const before = s.subs;
   follow(s, 5 + views * (w.sub || v.sub) + s.found * 0.6); // 그동안 생긴 팬들이 영상을 보고 채널을 찾아온다
   s.found *= 0.4;
-  s.fans += ((s.buzz / 100) * (PACE.promo + s.fans * PACE.promoP * reach(s)) * (w.fan || v.fan) + s.subs * (v.turn || 0) * reach(s)) * ROUTE_GAIN[s.route];
+  s.fans += ((s.buzz / 100) * (PACE.promo + s.fans * PACE.promoP * reach(s)) * (w.fan || v.fan) * (1 + fine * 0.5) + s.subs * (v.turn || 0) * reach(s)) * ROUTE_GAIN[s.route];
   grow(s, 'charm', range(s, 1, 4));
   const { relAll, ...fx } = v.fx;
   apply(s, fx); if (relAll) apply(s, { relAll }); if (w.fx) apply(s, w.fx);
@@ -640,12 +645,13 @@ function upload(s, r, kind, k) {
   income(s, gift);
   if (!s.uploads.length) s.log.push({ t: when(s), text: '채널에 첫 영상을 올렸다' });
   addUpload(s, kind, views, song);
+  if (won && kind === 'mv') s.log.push({ t: when(s), text: `'${s.songs[song].title}' 뮤직비디오가 널리 퍼졌다. 조회 ${comma(views)}회` });
   if (won && kind === 'short') s.log.push({ t: when(s), text: `15초짜리 영상이 퍼졌다. 조회 ${comma(views)}회` });
   meetRegulars(s);
   if (won != null) s.uploads.at(-1).won = won;
   const talk = chatter(s, r, regularTalk(s)).slice(0, 3);
   r.video = { at: s.uploads.length - 1, kind, views, subs: Math.round(s.subs - before), won, gift, talk };
-  r.lines.push(kind === 'cover' && quiet(s) ? fill(s, '남의 노래를 {v:이} 불렀다. 다들 내 노래보다 좋아했다.') : (won && v.winLine) || v.line);
+  r.lines.push(kind === 'cover' && quiet(s) ? fill(s, '남의 노래를 {v:이} 불렀다. 다들 내 노래보다 좋아했다.') : (won && v.winLine) || (song != null && MV.find((m) => q >= m.from).line) || v.line);
 }
 /** 올려 둔 영상들은 다음 해에도 조금씩 재생된다. 광고 수익과 기념패도 여기서 센다 */
 function runChannel(s, r) {
@@ -819,15 +825,18 @@ export function shop(s) {
     const off = own ? '' : !gear && s.lesson === s.turn ? '이번에는 이미 배웠다' : s.money < price ? `${comma(Math.ceil(price - s.money))}엔 모자라다` : !gear && up.every((u) => u.d <= 0) ? '지금은 더 오르지 않는다' : '';
     return { id: x.id, name: x.name, price, up, more: (x.more || '').replace('{core}', josa(coreLabel(s), '이')), own, off };
   };
-  const star = famous(s), wide = (x) => { // 크게 쓰기는 사건처럼 여러 가지가 한꺼번에 바뀐다. 복사본으로 미리 해 본다
+  const star = !vault(s), wide = (x) => { // 크게 쓰기는 사건처럼 여러 가지가 한꺼번에 바뀐다. 복사본으로 미리 해 본다
     const t = JSON.parse(JSON.stringify({ ...s, fork: null, log: [], report: null })), price = lessonPrice(s, x);
     splurge(t, x);
     return { id: x.id, name: x.name, price, up: diff(snap(s), t), more: x.more || '', off: s.splurged === s.turn ? '이번에는 이미 크게 썼다' : x.boost && s.boost ? '다음 새 곡을 기다리고 있다' : s.money < price ? `${comma(Math.ceil(price - s.money))}엔 모자라다` : '' };
   };
   return { lessons: LESSONS.map((x) => show(x, false)), gear: GEAR.filter((x) => !x.star || star).map((x) => show(x, true)), splurge: star ? SPLURGE.map(wide) : [] };
 }
-/** 아레나에 설 만큼 유명해진 적이 있는가 */
-export const famous = (s) => Math.max(s.peak || 0, s.fans) >= VENUES.at(-1).need;
+/** 추가 장비와 크게 쓰기가 아직 잠겨 있으면 여는 조건과 지금까지 온 만큼. 아레나에 설 만큼 유명해졌거나 기본 장비를 다 샀으면 열려서 null */
+export function vault(s) {
+  const basic = GEAR.filter((x) => !x.star), own = basic.filter((x) => has(s, x.id)).length, peak = Math.max(s.peak || 0, s.fans), fans = VENUES.at(-1).need;
+  return peak >= fans || own === basic.length ? null : { fans, peak, own, all: basic.length, gear: GEAR.length - basic.length, splurge: SPLURGE.length };
+}
 function splurge(s, x) {
   const { fans } = s, first = x.fx.flag && !s.flags[x.fx.flag];
   apply(s, x.fx);
@@ -849,7 +858,7 @@ export function buy(s, kind, id) {
 }
 
 /** picks는 고른 활동 두 개, kind는 채널을 골랐을 때 올릴 영상 */
-export function act(s, picks, kind) {
+export function act(s, picks, kind, song) {
   picks = [...picks].sort((a, b) => (a === 'promo') - (b === 'promo')); // 영상은 마지막에. 방금 만든 곡으로도 뮤직비디오를 찍을 수 있다
   const before = snap(s), d = s.days, from = d ? d.before : before; // 달력으로 보냈으면 반년 전체의 변화를 보여 준다
   const r = { when: when(s), lines: [], live: null, song: null, named: true, picks, heat: d ? { [`${era(s).name} 동안의 일`]: d.heat } : {} };
@@ -875,7 +884,7 @@ export function act(s, picks, kind) {
       s.mental -= 7; r.song = s.songs.length - 1;
     } else if (a === 'live') doLive(s, r);
     else if (a === 'promo') {
-      upload(s, r, videos(s, picks).some((v) => v.id === kind && (!v.off || (v.id === 'mv' && newSong(s) >= 0))) ? kind : 'daily', k * (1 + ready(s) / 150));
+      upload(s, r, videos(s, picks).some((v) => v.id === kind && (!v.off || (v.id === 'mv' && newSong(s) >= 0))) ? kind : 'daily', k * (1 + ready(s) / 150), song);
     } else if (a === 'work') {
       const pay = (age(s) < 19 ? 90000 : 330000) * scale(s) * by(s, 'pay');
       income(s, pay); s.body -= 9; s.mental -= 5;
@@ -922,12 +931,12 @@ export function act(s, picks, kind) {
   queueEvents(s, !!d);
 }
 /** 고르기 전에 결과를 가늠한다. 복사본으로 여러 번 살아 보고 평균을 낸다. 진짜 s는 바뀌지 않는다 */
-export function preview(s, picks, kind, times = 12) {
+export function preview(s, picks, kind, song, times = 12) {
   const text = JSON.stringify({ ...s, fork: null, log: [], report: null }), sum = Object.fromEntries([...STATS, 'core', 'buzz', 'money', 'fans', 'subs', 'fol'].map((k) => [k, 0]));
   for (let i = 0; i < times; i++) {
     const copy = JSON.parse(text);
     copy.rng = (s.rng + (i + 1) * 7919) | 0; // 운은 매번 다르게. 진짜 결과를 미리 알려 주지 않는다
-    act(copy, picks, kind);
+    act(copy, picks, kind, song);
     for (const k in sum) sum[k] += copy[k] / times;
   }
   return sum;
@@ -945,9 +954,10 @@ const times = (s) => (teen(s) ? '번' : unit(s));
 const muted = (s, id) => (s.weapon === 'voca' && SAME.has(id)) || (quiet(s) && SELF_ONLY.has(id)); // 이 길에 맞지 않는 일
 const suited = (s, x) => !muted(s, x.id) && !(x.t && quiet(s) && VOCAL.test(x.t)) && (teen(s) ? !x.age : !!x.age && age(s) >= x.age[0] && age(s) <= x.age[1]);
 /** 활동 두 개를 고른 뒤 달력을 보낸다. 투어와 돔의 해에는 라이브가 꼭 들어간다 */
-export function spend(s, picks, kind) {
+export function spend(s, picks, kind, song) {
   if (s.big && !picks.includes('live')) picks = ['live', picks[0]];
-  return (teen(s) ? openDays : openWeeks)(s, picks, kind);
+  (teen(s) ? openDays : openWeeks)(s, picks, kind);
+  if (kind === 'mv') s.days.song = song; // 뮤직비디오로 찍을 곡의 번호
 }
 /** 월드 투어의 해면 그 투어가 도는 곳. 아니면 undefined */
 export const abroad = (s) => WORLD[s.big];
@@ -1272,7 +1282,7 @@ function spare(s, c) {
 }
 export const leaveDay = (s) => { s.days.stop = null; };
 /** 반년이 끝났다. 고른 활동의 결과를 한 번에 계산한다 */
-export const endDays = (s) => act(s, s.days.picks, s.days.kind);
+export const endDays = (s) => act(s, s.days.picks, s.days.kind, s.days.song);
 /** 선택지 밑에 적을 것. 더 적어 넣는 날과, 그날들까지 합쳐서 오르고 내리는 것 */
 export function dayHint(s, c) {
   const per = times(s), word = (k) => (k === 'ready' ? goalName(s) : k === 'sell' ? '표' : k === 'core' ? coreLabel(s) : k === 'buzz' ? '화제' : LABEL[HINT[k] || k]);
@@ -1294,7 +1304,7 @@ export function dayHint(s, c) {
 /** 오늘까지의 모습. 이대로 가면 반년 뒤에 어떻게 될지 복사본으로 살아 보고, 지나온 날만큼만 옮겨 간다 */
 export function glance(s) {
   const c = JSON.parse(JSON.stringify({ ...s, fork: null, log: [], report: null })), p = Math.min(1, s.days.day / s.days.last), out = {};
-  act(c, s.days.picks, s.days.kind);
+  act(c, s.days.picks, s.days.kind, s.days.song);
   for (const k of [...STATS, 'core', 'buzz']) out[k] = s[k] + (c[k] - s[k]) * p;
   out.sold = Math.round((c.report.live?.sold || 0) * p ** 1.4);
   return out;
@@ -1562,7 +1572,7 @@ export function autoStep(s, smart = true) {
     if (smart === 'video') want.push('promo', pick(s, ['practice', 'write', 'live', 'rest']));
     want.push(...sample(s, ['practice', 'write', 'live', 'promo', 'write', 'live'], 6));
     const two = [...new Set(want)].slice(0, 2);
-    return spend(s, two, smart === 'video' ? (s.uploads.at(-1)?.kind === 'short' ? 'cover' : 'short') : video(two));
+    return spend(s, two, smart === 'video' ? (s.uploads.at(-1)?.kind === 'short' ? 'cover' : 'short') : video(two), mvSongs(s)[0]?.i);
   }
   if (s.phase === 'days') {
     const t = s.days.stop;
