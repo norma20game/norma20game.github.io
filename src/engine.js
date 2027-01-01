@@ -1336,6 +1336,7 @@ function fits(s, e) {
   if (e.route && e.route !== s.route) return false;
   if (e.age && (age(s) < e.age[0] || age(s) > e.age[1])) return false;
   if (e.flag && !s.flags[e.flag]) return false;
+  if (e.any && !e.any.some((k) => s.flags[k])) return false;
   if (e.sing && !singer(s)) return false; // 노래하는 사람에게만 생기는 일
   if (e.max && s.fans >= e.max) return false; // 이름이 알려진 뒤에는 어울리지 않는 일
   if (e.half != null && s.turn < 20 && s.turn % 2 !== e.half) return false; // 0은 봄과 여름, 1은 가을과 겨울

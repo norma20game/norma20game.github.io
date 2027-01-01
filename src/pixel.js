@@ -16,7 +16,7 @@ const PLACES = ['home', 'school', 'club', 'room', 'street', 'stage', 'music', 'p
 const AGES = ['06', '16', '26', '40', '60'], MOODS = ['flat', 'smile', 'sad'], PLAYS = ['guitar', 'mic', 'keys'];
 const ICONS = ['practice', 'write', 'live', 'promo', 'work', 'rest', 'band', 'ticket', 'study']; // 활동과 달력의 아이콘. 64 x 64
 /** 다음 화면이 바로 뜨도록 나머지를 미리 받아 둔다 */
-export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), 'set_haku', ...['me', 'he'].flatMap((w) => [...AGES.flatMap((a) => MOODS.map((m) => `${w}${a}_${m}`)), ...PLAYS.map((p) => `${w}26_${p}`)]), ...[...MATES, ...NPC, 'friend_teen', 'love_chair', 'love_wash'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
+export const preload = () => ready([...PLACES.map((p) => `bg_${p}`), 'set_haku', ...['me', 'he'].flatMap((w) => [...AGES.flatMap((a) => MOODS.map((m) => `${w}${a}_${m}`)), ...PLAYS.map((p) => `${w}26_${p}`)]), ...[...MATES, ...NPC, 'friend_teen', 'love_chair', 'love_wash', 'love_chair_mid', 'love_wash_mid', 'partner_mid'].map((n) => `np_${n}`), ...ICONS.map((n) => `ic_${n}`)]);
 
 /* 주인공의 모습. 여자는 me16_flat, 남자는 he16_flat처럼 이름의 앞만 다르다 */
 let hero = 'me';
@@ -110,7 +110,7 @@ const AT = {
   b_van: ['street', '@'], b_birthday: ['door', '@'], b_fan: ['stage', 'fan'], b_school: ['school', '*'], b_recruit: ['club', 'rookie'], b_better: ['club', 'star'],
   s_zero: ['room'], s_family: ['room'], s_trend: ['room'], s_ghost: ['room'], s_producer: ['office', 'suit'], s_busk: ['street', '', 'mic'], s_lonely: ['stage'], s_fake: ['room'], s_cover: ['room', '', 'mic'], s_help: ['room'],
   c_exam: ['school', 'teacher'], c_parents: ['home', 'dad'], c_plagiar: ['room'], c_throat: ['hospital', 'doctor'], c_radio: ['room'], c_boss: ['shop', 'boss'], c_rival: ['stage', 'star'], c_letter: ['room'], c_gear: ['music'], c_friend: ['home', 'friend'], c_theft: ['street'],
-  l_back: ['stage'], l_wedding: ['home', 'friend', 'mic'], l_partner: ['home', 'partner'], l_child: ['home', 'partner'], a_chair: ['stage', 'partner'], a_laundry: ['street', 'partner'], a_date: ['park', 'partner'], a_apart: ['room'], a_propose: ['market', 'partner'], a_wedding: ['home', 'partner'], a_word: ['home', 'partner'], a_years: ['sea', 'partner'], lb_wed: ['club', '@'], l_kid2: ['music', 'kid'], l_ad: ['office', 'suit'], l_festival: ['festival', '*'], l_ai: ['room'], l_cover: ['room'], l_critic: ['room'], l_rookie: ['stage', 'rookie'], l_school: ['school', 'kid', 'mic'], l_disk: ['room'], l_parent: ['hospital', 'dad'], l_ear: ['hospital', 'doctor'], r_stairs: ['stage'], r_seats: ['stage'], r_calendar: ['club', '*'], r_peer: ['room'], r_shirt: ['stage', 'fan'], r_encore: ['stage', '', 'mic'], r_page: ['room'], r_tell: ['room'], r_band: ['club', '*'], r_solo: ['club'], r_monday: ['home'], r_sixty: ['street'], l_house: ['stage', 'boss'], l_book: ['room'], l_fan: ['stage', 'fan'], l_hand: ['room', '', 'guitar'],
+  l_back: ['stage'], l_wedding: ['home', 'friend', 'mic'], l_partner: ['home', 'partner'], l_child: ['home', 'partner'], a_chair: ['stage', 'partner'], a_laundry: ['street', 'partner'], a_date: ['park', 'partner'], a_apart: ['room'], a_propose: ['market', 'partner'], a_wedding: ['home', 'partner'], a_word: ['home', 'partner'], a_years: ['sea', 'partner'], a_fold: ['stage', 'partner'], a_school: ['home'], a_stop: ['door', 'partner'], a_bakery: ['home', 'partner'], a_menu: ['market', 'partner'], a_mother: ['hospital', 'partner'], a_tickets: ['room', 'partner'], a_cups: ['home', 'partner'], lb_wed: ['club', '@'], l_kid2: ['music', 'kid'], l_ad: ['office', 'suit'], l_festival: ['festival', '*'], l_ai: ['room'], l_cover: ['room'], l_critic: ['room'], l_rookie: ['stage', 'rookie'], l_school: ['school', 'kid', 'mic'], l_disk: ['room'], l_parent: ['hospital', 'dad'], l_ear: ['hospital', 'doctor'], r_stairs: ['stage'], r_seats: ['stage'], r_calendar: ['club', '*'], r_peer: ['room'], r_shirt: ['stage', 'fan'], r_encore: ['stage', '', 'mic'], r_page: ['room'], r_tell: ['room'], r_band: ['club', '*'], r_solo: ['club'], r_monday: ['home'], r_sixty: ['street'], l_house: ['stage', 'boss'], l_book: ['room'], l_fan: ['stage', 'fan'], l_hand: ['room', '', 'guitar'],
   t_night: ['room'], t_twin: ['room'], t_one: ['room'], t_old: ['room'], t_claim: ['office', 'suit'], t_box: ['door'], t_cook: ['home', '@'], t_dot: ['park'],
   m_meeting: ['office', 'suit'], m_anime: ['room'], m_yearend: ['arena', 'star', 'mic'], m_renew: ['office', 'suit'], lb_baby: ['club', '@'], lb_move: ['street', '@'], lb_ill: ['hospital', '@'], ls_manager: ['office', 'suit'], ls_dinner: ['home'], ls_key: ['club', '', 'mic'], ls_wall: ['room'], ls_duet: ['stage', 'star', 'mic'],
   graduation: ['school'], tosolo: ['street', 'suit'], toband: ['club', 'rookie'], breakup: ['club', '*'], lostself: ['room'], leaving: ['street', '@'], burnout: ['room'], burnout2: ['room'], broke: ['street'], broke2: ['street'], dome: ['arena', 'suit'], round: ['arena', 'suit'], stadium: ['stadium', 'suit'], ten: ['office', 'suit'],
@@ -124,8 +124,8 @@ const AT = {
 const PICK = { practice: ['club', 'play'], write: ['room'], live: ['stage', 'play'], promo: ['street'], work: ['shop'], rest: ['park'],
   mv: ['arena', 'play'], cover: ['room'], short: ['street'], daily: ['club', 'all'], stream: ['room'] };
 
-/** 연인. 남자 주인공의 연인은 만난 곳에 따라 다르다: 의자를 접어 주던 사람과 빨래방에서 만난 사람 */
-const lover = (s) => ({ img: hero === 'me' ? 'np_partner' : s.love?.from === '빨래방에서 만난' ? 'np_love_wash' : 'np_love_chair' });
+/** 연인. 마흔부터는 중년 모습이다. 남자 주인공의 연인은 만난 곳에 따라 다르다: 의자를 접어 주던 사람과 빨래방에서 만난 사람 */
+const lover = (s, age) => ({ img: `np_${hero === 'me' ? 'partner' : s.love?.from === '빨래방에서 만난' ? 'love_wash' : 'love_chair'}${age < 40 ? '' : '_mid'}` });
 
 export function eventScene(s, id, age, mood = 'flat') {
   if (id.startsWith('x_')) return playing(s, age, mood, s.show?.small ? 'stage' : WORLD[s.show?.kind] ? WORLD[s.show.kind].bg : s.show?.kind === 'stadium' ? (id === 'x_rain' || s.seen.includes('x_rain') ? 'downpour' : 'stadium') : 'arena'); // 스타디움은 노을로 시작해 비가 온 뒤로는 끝까지 밤이다
@@ -136,7 +136,7 @@ export function eventScene(s, id, age, mood = 'flat') {
   if (pose === 'mic' && quiet(s)) { pose = ''; if (!who && ['stage', 'arena', 'festival', 'festeve'].includes(place)) return noOne(s, place); }
   if (place === 'hakubig') return { place, people: [{ ...me(age, { mood, play: 'mic' }), x: 70 }] }; // 가운데의 하쿠를 가리지 않게 옆에 선다
   const m = who === '@' && (s.target ? { name: s.target } : s.members[0]);
-  const other = m ? mate(m.name, age) : who === 'partner' ? lover(s) : NPC.includes(who) ? npc(who, age) : null;
+  const other = m ? mate(m.name, age) : who === 'partner' ? lover(s, age) : NPC.includes(who) ? npc(who, age) : null;
   return withOne(place, me(age, { mood, play: PLAYS.includes(pose) ? pose : '' }), other);
 }
 export function pickScene(s, k, age, mood = 'flat') {
